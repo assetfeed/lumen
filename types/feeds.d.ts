@@ -33,7 +33,7 @@ export declare function parseCandle(row:unknown):Candle|null;
 
 export interface RestDatafeedOptions {
  symbol:string;
- /** Positive power of ten: 100 shows two decimals. */
+ /** 1, 10, 100, …: 100 shows two decimals. */
  priceScale:number;
  /** Lumen intervals your API serves, such as ['1m', '1h', '1d']. */
  intervals:string[];

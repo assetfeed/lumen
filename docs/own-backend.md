@@ -1,6 +1,84 @@
 # Use your own backend
 
-Most apps already have candles in their own database, indexer or API. Lumen does not need a server of its own: you give the chart a datafeed with three methods, and it calls them.
+Most apps already have candles in their own database, indexer or API. Lumen has no server of its own: the chart calls a small **datafeed** object in the page, and the datafeed calls your backend. This guide goes from an existing candles endpoint to a live chart.
+
+## Pick a starting point
+
+| You have | Use |
+| --- | --- |
+| An HTTP endpoint that returns candles for a time range | [`restDatafeed`](#without-writing-a-datafeed-restdatafeed), steps 1–4 below |
+| That, plus a WebSocket that pushes candles | `restDatafeed` with [`live: websocketDatafeed(...)`](#websocketdatafeed) |
+| Candles in your backend, live trades only on-chain | [`combineDatafeeds`](#past-candles-from-one-source-live-updates-from-another) with `evmPoolDatafeed` and `merge: 'extend'` |
+| A datafeed written for TradingView's Charting Library | [`fromChartingLibraryDatafeed`](migrate-datafeed.md) |
+| Anything else | [Write the datafeed yourself](#write-the-datafeed-yourself) (three methods) |
+
+## Step 1: what your endpoint should return
+
+The chart asks for one interval and a time range at a time. By default the first load asks for the 300 most recent candles: `to` is now and `from` is 300 intervals earlier. Pass `history: {from, to, limit}` to the chart to change that window.
+
+Your endpoint receives the interval, `from`, `to` (inclusive) and `limit`, and returns candles:
+
+```json
+[
+  {"time": 1765000000000, "open": 2950.1, "high": 2955.0, "low": 2948.7, "close": 2953.2, "volume": 812.4},
+  {"time": 1765000060000, "open": 2953.2, "high": 2954.1, "low": 2951.0, "close": 2951.9, "volume": 640.0}
+]
+```
+
+- `time` is the **start** of the candle's bucket, in UTC. Milliseconds is best; seconds and ISO dates also work with `restDatafeed`.
+- Oldest first, one candle per bucket. (`restDatafeed` sorts and removes duplicates for you; a hand-written datafeed must return them ordered and unique, or the chart rejects the load.)
+- At most `limit` candles, the newest ones in the range.
+- Include the current, still-open candle.
+- Leave out buckets with no trades. The chart draws a gap and notes it; it never invents candles.
+
+## Step 2: connect it
+
+```js
+import {Chart} from 'lumen-ohlcv/chart';
+import {restDatafeed} from 'lumen-ohlcv/feeds';
+
+const feed = restDatafeed({
+  symbol: 'ETH / USD',            // shown on the chart
+  priceScale: 100,                // 100 = two decimals, 10000 = four
+  intervals: ['1m', '5m', '1h', '1d'],
+  url: '/api/candles?symbol=ETH-USD&interval={interval}&from={from}&to={to}&limit={limit}'
+});
+const chart = new Chart(document.querySelector('#chart'), {datafeed: feed, interval: '1m', height: 480});
+```
+
+If your API takes seconds, names intervals differently or wraps the candles in another shape, see the [options](#without-writing-a-datafeed-restdatafeed).
+
+## Step 3: add live updates
+
+Pick one:
+
+- **Your backend pushes complete candles over WebSocket:** add `live: websocketDatafeed({url, subscribe, parse})`. See [`websocketDatafeed`](#websocketdatafeed).
+- **No stream:** add `pollMs: 5000` to re-read the latest candles every 5 seconds. Only candles that changed are passed to the chart.
+- **Live trades come from the chain:** use [`combineDatafeeds`](#past-candles-from-one-source-live-updates-from-another) with `evmPoolDatafeed` and `merge: 'extend'`.
+
+The chart starts listening for live updates before history has loaded. `restDatafeed` and `combineDatafeeds` hold those updates until history arrives, so nothing is lost or drawn twice.
+
+## Step 4: check it
+
+```js
+chart.addEventListener('ready', e => console.log('loaded', e.detail.count, 'candles'));
+chart.addEventListener('gap', e => console.log('buckets without candles', e.detail.gaps));
+chart.addEventListener('error', e => console.error(e.detail.source, e.detail.message));
+```
+
+| You see | Likely cause |
+| --- | --- |
+| Empty chart and an `error` event about `fetch` or a network failure | The browser blocked the request: your API must send CORS headers for the page's origin, or be served from the same origin. |
+| `History request failed: HTTP 4xx/5xx` | The URL or parameters don't match your API. To see the exact request, pass `url` as a function that logs the URL it returns. |
+| `No candles could be read from the response` | The response shape isn't one `restDatafeed` knows. Pass `rows(json)` and/or `bar(row)`. |
+| Prices with the wrong number of decimals | `priceScale`: 100 for two decimals, 10000 for four, 100000000 for eight. |
+| Candles shifted by whole hours | `time` is a local-time bucket start. Send UTC. |
+| Dates in 1970 or far in the future | Seconds and milliseconds mixed up in the URL: set `timeUnit: 's'` if your API takes seconds. |
+| Live candle jumps back or the newest candle flickers | The stream sends partial candles. Send complete candles, or use `merge: 'extend'` when the live source only sees new trades. |
+
+## Write the datafeed yourself
+
+A datafeed is three methods. Write one when none of the helpers fit.
 
 ```js
 const feed = {
@@ -17,6 +95,10 @@ const feed = {
 };
 ```
 
+
+- `history` must return candles oldest first, with unique times.
+- `subscribe` is called before `history`; buffer updates until your history is ready if your source needs that.
+- `onBar` gets the whole current candle each time, not a delta. A candle with the same `time` replaces the previous one; an older `time` than the newest candle is rejected.
 ## Without writing a datafeed: `restDatafeed`
 
 If your API returns candles for a time range, `restDatafeed` from `lumen-ohlcv/feeds` builds the datafeed from a URL template.
@@ -109,7 +191,7 @@ With `'extend'`, trades that land between your backend's last update and the mom
 
 - Live candles older than the newest history candle are dropped, so a slow stream cannot rewind the chart.
 - Lumen subscribes while history is still loading. Live updates are held until that history arrives, then continue from its last candle.
-- Scrolling back loads older history windows. They do not change where live updates continue.
+- A later history request for an older window does not change where live updates continue.
 - If the live feed's `info().intervals` does not list an interval, that interval subscribes to `history.subscribe` when your history feed has one, and gets no live updates otherwise.
 - `info` overrides fields of `history.info()`, for example `{intervals: ['1m', '1h']}`.
 - Wallet trades from the live feed (`onTrade`) are passed through.
