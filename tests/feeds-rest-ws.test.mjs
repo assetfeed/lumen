@@ -85,7 +85,9 @@ test('options are validated', () => {
   assert.throws(() => restDatafeed({...base, intervals: ['1x']}), /Unsupported interval/);
   assert.throws(() => restDatafeed({...base, url: 1}), /url must be/);
   assert.throws(() => restDatafeed({...base, timeUnit: 'us'}), /timeUnit/);
-  assert.doesNotThrow(() => restDatafeed({...base, priceScale: 0.01}));
+  assert.throws(() => restDatafeed({...base, priceScale: 0.01}), /power of ten/);
+  assert.doesNotThrow(() => restDatafeed({...base, priceScale: 1}));
+  assert.doesNotThrow(() => restDatafeed({...base, priceScale: 1e8}));
 });
 
 // A minimal WebSocket stand-in the tests drive by hand.
@@ -165,4 +167,21 @@ test('restDatafeed with live: history over HTTP, live from a websocket', async (
   await wait(0);
   assert.deepEqual(seen, [bar(T0 + M, 2, 5, 2, 5, 6)]);
   assert.deepEqual(feed.info().intervals, ['1m']);
+});
+
+test('pollMs never sends a candle older than the loaded history (chart order: subscribe, then history)', async () => {
+  const now = Date.now(), current = Math.floor(now / M) * M;
+  const window = [[current - 2 * M, 1, 1, 1, 1], [current - M, 2, 2, 2, 2], [current, 3, 3, 3, 3]];
+  const {fetch} = fakeFetch(() => ({body: window}));
+  const feed = restDatafeed({symbol: 'X', priceScale: 1, intervals: ['1m'], url: 'https://api.example?from={from}&to={to}', fetch, pollMs: 5});
+  const seen = [];
+  const stop = feed.subscribe({interval: '1m'}, b => seen.push(b));
+  const history = await feed.history({interval: '1m', from: current - 10 * M, to: now, limit: 300});
+  window[2] = [current, 3, 5, 3, 5];
+  await wait(40);
+  stop();
+  assert.equal(history.at(-1).time, current);
+  assert.ok(seen.length > 0);
+  assert.ok(seen.every(b => b.time >= current), 'no candle older than the history tail');
+  assert.equal(seen.at(-1).close, 5);
 });

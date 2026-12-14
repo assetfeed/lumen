@@ -34,6 +34,8 @@ In a page served from the package root, include this complete fragment. The time
 
 Use the named `Chart` export from `lumen-ohlcv/chart` in a package-based host. Call `chart.destroy()` when the host removes the component. [API entries and lifecycle](api.md)
 
+To load candles from your own API instead of passing them in, see [Use your own backend](own-backend.md).
+
 ## React and Vue
 
 `lumen-ohlcv/react` and `lumen-ohlcv/vue` export a `LumenChart` component. React 18+ or Vue 3.3+ is an optional peer dependency; install the one your app uses.
