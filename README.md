@@ -168,7 +168,7 @@ The chart accepts JSON commands and returns `{ok:true,data}` or `{ok:false,error
 | Page JavaScript | Call `chart.exec(command)` on a direct mount, a `Chart` or a connected `<lumen-chart>`. The legacy iframe SDK exposes a separate data API. |
 | Another window | Opt in at mount with `agentBridge: {id: 'agent-chart', origin: [location.origin], readOnly: true}`. Send the chart window a message with `type: 'lumen:agent'`, `chart: 'agent-chart'`, a request `id` and a `command`. Set the exact target origin. Match the reply by source, origin, chart and request ID. |
 | Local CLI | Start `npm run example:agent` and leave [the example page](http://127.0.0.1:4180/) open. A loopback HTTP/SSE relay forwards CLI commands to that page. |
-| MCP client (Claude Code, Claude Desktop, Cursor) | Register `node <checkout>/examples/agent/mcp.mjs` as a stdio MCP server, then open [the example page](http://127.0.0.1:4180/). Tools: `chart_list_commands`, `chart_get_state`, `chart_exec`, `chart_screenshot`. Read-only unless `LUMEN_AGENT_ALLOW_WRITES=1`. [Setup](examples/agent/README.md#mcp-server) |
+| MCP client (Claude Code, Claude Desktop, Cursor) | In your app, call `connectChartToMcp(chart)` from `lumen-ohlcv/agent-connect`. Register `npx -y lumen-ohlcv-mcp --allow-origin <your app's origin>` as a stdio MCP server. Tools: `chart_list_commands`, `chart_get_state`, `chart_exec`, `chart_screenshot`. Read-only unless started with `--allow-writes`. [Setup](mcp/README.md) |
 | Playwright | On the [agent example](http://127.0.0.1:4173/examples/agent/), wait for `window.demoReady`, then use `page.evaluate(() => window.chart.exec({cmd:'getState'}))`. The example exposes that instance explicitly. [Browser fixture](tools/agent-browser.mjs) |
 
 <details>

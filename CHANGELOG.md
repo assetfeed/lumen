@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `lumen-ohlcv/agent-connect` and the `lumen-ohlcv-mcp` server package (`mcp/`): MCP clients can read and drive a chart in your own app. Pages connect only from origins passed with `--allow-origin`; read-only unless started with `--allow-writes`. [Setup](mcp/README.md)
 - Add the on-chain demo (`examples/onchain/`, on GitHub Pages): paste any Uniswap V2/V3 pool and RPC endpoint to chart it live.
 - `decodeSwapLog` reports `priceError`; `swapsToCandles` and `evmPoolDatafeed` accept `maxPriceError` to drop dust swaps with rounded prices. `evmPoolDatafeed` explains when an address is not a pool.
 - Add `evmPoolDatafeed` to `lumen-ohlcv/dex`: a live datafeed for any Uniswap V2 pair or V3 pool from a JSON-RPC endpoint, with paged history, polling updates and optional trade markers. [Guide](docs/onchain-swaps.md#live-datafeed)
