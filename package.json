@@ -84,6 +84,11 @@
       "import": "./lib/agent-connect.mjs",
       "default": "./lib/agent-connect.mjs"
     },
+    "./feeds": {
+      "types": "./types/feeds.d.ts",
+      "import": "./lib/feeds.mjs",
+      "default": "./lib/feeds.mjs"
+    },
     "./package.json": "./package.json",
     "./market-providers": {
       "types": "./types/market-providers.d.ts",
