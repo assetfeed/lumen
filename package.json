@@ -79,6 +79,11 @@
       "import": "./lib/dex.mjs",
       "default": "./lib/dex.mjs"
     },
+    "./agent-connect": {
+      "types": "./types/agent-connect.d.ts",
+      "import": "./lib/agent-connect.mjs",
+      "default": "./lib/agent-connect.mjs"
+    },
     "./package.json": "./package.json",
     "./market-providers": {
       "types": "./types/market-providers.d.ts",

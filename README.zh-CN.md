@@ -168,7 +168,7 @@ npm ci && npm run build && npm test && npm start
 | 页面 JavaScript | 对直接挂载的图表、`Chart` 或已连接的 `<lumen-chart>` 调用 `chart.exec(command)`。旧版 iframe SDK 有独立的数据接口。 |
 | 另一个窗口 | 挂载时启用 `agentBridge: {id: 'agent-chart', origin: [location.origin], readOnly: true}`。向图表窗口发送包含 `type: 'lumen:agent'`、`chart: 'agent-chart'`、请求 `id` 和 `command` 的消息，指定精确目标源。用消息来源、源地址、图表 ID 和请求 ID 匹配回复。 |
 | 本机 CLI | 运行 `npm run example:agent`，打开并保持[示例页面](http://127.0.0.1:4180/)。本机 HTTP/SSE 中继把 CLI 命令转给该页面。 |
-| MCP 客户端（Claude Code、Claude Desktop、Cursor） | 把 `node <项目目录>/examples/agent/mcp.mjs` 注册为 stdio MCP server，再打开[示例页面](http://127.0.0.1:4180/)。工具：`chart_list_commands`、`chart_get_state`、`chart_exec`、`chart_screenshot`。默认只读，设置 `LUMEN_AGENT_ALLOW_WRITES=1` 才允许修改。[配置方法](examples/agent/README.md#mcp-server) |
+| MCP 客户端（Claude Code、Claude Desktop、Cursor） | 在你的应用里调用 `lumen-ohlcv/agent-connect` 的 `connectChartToMcp(chart)`，再把 `npx -y lumen-ohlcv-mcp --allow-origin <你的应用地址>` 注册为 stdio MCP server。工具：`chart_list_commands`、`chart_get_state`、`chart_exec`、`chart_screenshot`。默认只读，加 `--allow-writes` 才允许修改。[配置方法](mcp/README.md)（英文） |
 | Playwright | 在 [Agent 示例页](http://127.0.0.1:4173/examples/agent/)等到 `window.demoReady` 完成，再调用 `page.evaluate(() => window.chart.exec({cmd:'getState'}))`。该示例显式公开了图表实例。[浏览器夹具](tools/agent-browser.mjs) |
 
 <details>

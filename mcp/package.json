@@ -1,0 +1,41 @@
+{
+  "name": "lumen-ohlcv-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets Claude, Cursor and other MCP clients read and drive a Lumen chart in your own web app.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "lumen-ohlcv-mcp": "server.mjs"
+  },
+  "exports": {
+    ".": "./server.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "server.mjs",
+    "relay.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.4.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "chart",
+    "candlestick",
+    "ohlcv",
+    "lumen"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/levyflux/lumen.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://github.com/levyflux/lumen/tree/main/mcp#readme"
+}

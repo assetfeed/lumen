@@ -14,6 +14,8 @@ The Node built-ins-only HTTP/SSE relay binds 127.0.0.1, checks exact Host/Origin
 
 ## MCP server
 
+To connect a chart in your own app, use the [`lumen-ohlcv-mcp` package](../../mcp/README.md) instead. The server below drives only this example page.
+
 `mcp.mjs` starts the same loopback relay inside an MCP server, so an MCP client can drive the chart. It needs a built checkout (`npm ci && npm run build`).
 
 Register it with Claude Code (use the absolute path of your checkout):
