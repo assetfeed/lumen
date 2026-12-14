@@ -17,6 +17,69 @@ const feed = {
 };
 ```
 
+## Without writing a datafeed: `restDatafeed`
+
+If your API returns candles for a time range, `restDatafeed` from `lumen-ohlcv/feeds` builds the datafeed from a URL template.
+
+```js
+import {Chart} from 'lumen-ohlcv/chart';
+import {restDatafeed, websocketDatafeed} from 'lumen-ohlcv/feeds';
+
+const feed = restDatafeed({
+  symbol: 'ETH / USD',
+  priceScale: 100,
+  intervals: ['1m', '5m', '1h', '1d'],
+  url: '/api/candles?symbol=ETH-USD&interval={interval}&from={from}&to={to}&limit={limit}',
+  live: websocketDatafeed({url: 'wss://your-api.example/candles?symbol=ETH-USD'}) // optional
+});
+const chart = new Chart(document.querySelector('#chart'), {datafeed: feed, interval: '1m', height: 480});
+```
+
+These response shapes work without any mapping:
+
+- a JSON array, or an object whose `data`, `candles`, `result`, `bars` or `klines` field is the array;
+- rows as `[time, open, high, low, close, volume]` arrays, or objects with `time`/`t`/`timestamp`/`openTime`/`date`, `open`/`o`, `high`/`h`, `low`/`l`, `close`/`c` and `volume`/`v`/`vol`;
+- numbers or numeric strings; times in seconds, milliseconds or ISO dates.
+
+Rows are sorted, duplicates by time keep the last one, rows outside `from`–`to` are dropped, and at most `limit` are kept. If a non-empty response has no readable candle, the history call fails with a message asking for `bar`.
+
+| Option | Use it for |
+| --- | --- |
+| `timeUnit: 's'` | APIs that take `{from}`/`{to}` in seconds (candle times in responses are detected either way) |
+| `intervalName` | APIs that spell intervals differently: `{'1m': 1, '1h': 60}` or a function |
+| `url` as a function | anything a template can't express, such as `r => '/api/' + r.symbol + '/' + r.name` |
+| `rows(json)` / `bar(row)` | other response shapes |
+| `init` | headers, such as an `authorization` header for your own API |
+| `pollMs` | live updates by polling the latest candles, when there is no stream |
+| `live` | live updates from another datafeed, usually `websocketDatafeed` (`liveMerge` as in `combineDatafeeds` below) |
+
+### `websocketDatafeed`
+
+A live-only datafeed over WebSocket. It sends `subscribe(request)` after every connect, reconnects after a drop (1 s, doubling up to 30 s), and sends `unsubscribe(request)` when the chart stops listening. By default each message is JSON-parsed and read with `parseCandle`; heartbeats and other messages that aren't candles are ignored. Pass `parse(data)` to pick candles out of an envelope, and `url` as a function for one stream per interval.
+
+### Worked example: Kraken public market data
+
+Kraken's columns are `[time, open, high, low, close, vwap, volume, count]` and its stream needs a subscribe message, so this uses `rows`, `bar` and `parse`. Public read-only data, no key.
+
+```js
+const feed = restDatafeed({
+  symbol: 'ETH / USD', priceScale: 100, intervals: ['1m'], timeUnit: 's', intervalName: {'1m': 1},
+  url: 'https://api.kraken.com/0/public/OHLC?pair=ETHUSD&interval={interval}&since={from}',
+  rows: json => Object.values(json.result || {}).find(Array.isArray) || [],
+  bar: r => ({time: r[0] * 1000, open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[6]}),
+  live: websocketDatafeed({
+    url: 'wss://ws.kraken.com/v2',
+    subscribe: () => ({method: 'subscribe', params: {channel: 'ohlc', symbol: ['ETH/USD'], interval: 1}}),
+    parse: data => {
+      const message = JSON.parse(data);
+      return message.channel === 'ohlc' ? message.data.map(c => ({...c, time: c.interval_begin})) : null;
+    }
+  })
+});
+```
+
+Kraken's stream also replays recent candles after subscribing. Those older than the last history candle are dropped, so the chart doesn't move back.
+
 ## Past candles from one source, live updates from another
 
 `combineDatafeeds` from `lumen-ohlcv/feeds` takes `info()` and `history()` from one datafeed and `subscribe()` from another. Use it when your backend serves history well but the live part comes from somewhere else: an exchange WebSocket, or the chain itself.
