@@ -12,7 +12,7 @@ The package uses ECMAScript modules. Times are integer Unix milliseconds. The de
 | /react and /vue | LumenChart component: props data, title, trades, theme, options (read at mount), height, onReady; the ref is the Chart. React and Vue are optional peer dependencies. [Guide](getting-started.md#react-and-vue) | [React](../types/react.d.ts) · [Vue](../types/vue.d.ts) |
 | /datafeed-compat | fromChartingLibraryDatafeed (async), resolutionToInterval. [Guide](migrate-datafeed.md) | [Compat](../types/datafeed-compat.d.ts) |
 | /dex | evmPoolDatafeed (async), jsonRpc, decodeSwapLog, swapsToCandles, swapMarkers, SWAP_TOPICS. [Guide](onchain-swaps.md) | [DEX](../types/dex.d.ts) |
-| /feeds | combineDatafeeds: past candles from one datafeed, live updates from another. [Guide](own-backend.md) | [Feeds](../types/feeds.d.ts) |
+| /feeds | restDatafeed (your HTTP API), websocketDatafeed (live stream), combineDatafeeds (history from one feed, live from another), parseCandle. [Guide](own-backend.md) | [Feeds](../types/feeds.d.ts) |
 | /agent-connect | connectChartToMcp: lets a local lumen-ohlcv-mcp server drive a chart. [Setup](../mcp/README.md) | [Connect](../types/agent-connect.d.ts) |
 | /index.html | Standalone document asset; resolve its URL or open it as a page. | [Asset](../types/html-asset.d.ts) |
 
