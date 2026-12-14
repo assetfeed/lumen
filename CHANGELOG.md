@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+Adds framework components, a migration path for existing datafeeds, an MCP server for AI clients and on-chain swap candles.
 
 - Add `lumen-ohlcv/dex`: decode Uniswap V2/V3 `Swap` logs into candles and large-trade markers, tested against recorded Ethereum mainnet logs. [Guide](docs/onchain-swaps.md)
 - Add an MCP server for the agent example (`examples/agent/mcp.mjs`) with `chart_list_commands`, `chart_get_state`, `chart_exec` and `chart_screenshot`. Read-only by default. [Setup](examples/agent/README.md#mcp-server)
