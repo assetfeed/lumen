@@ -35,7 +35,7 @@ export async function startLumenMcp({allowOrigins, port = 4180, readOnly = true,
   }, async () => reply(await exec({cmd: 'getState'})));
   server.registerTool('chart_exec', {
     description: 'Run one chart command, e.g. {"cmd":"addIndicator","id":"EMA","params":{"period":20}}. Use only commands from chart_list_commands. '
-      + (readOnly ? 'This server is read-only: commands that change the chart are rejected.' : 'Commands that change the chart are allowed.'),
+      + (readOnly ? 'This server is read-only: commands that change the chart are rejected.' : 'Commands that change the chart are allowed, but the page may ask its user first. DENIED means the user declined: do not retry it. NOT_APPROVED means nobody answered in time.'),
     inputSchema: {command: z.looseObject({cmd: z.string()}).describe('A chart command object with a cmd field')},
     annotations: {readOnlyHint: readOnly}
   }, async ({command}) => reply(await exec(command)));

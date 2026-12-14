@@ -14,7 +14,9 @@ export function parseOrigin(value) {
   return url.origin;
 }
 
-export function createRelay({allowOrigins, readOnly = true, timeout = 15000}) {
+// timeout: how long the page has to reply. writeTimeout: the same for commands that change
+// the chart, which the page may first show to the user for approval.
+export function createRelay({allowOrigins, readOnly = true, timeout = 15000, writeTimeout = 60000}) {
   const origins = new Set((allowOrigins || []).map(parseOrigin));
   if (!origins.size) throw TypeError('At least one allowed page origin is required');
   const token = randomBytes(24).toString('base64url'), pending = new Map();
@@ -43,7 +45,7 @@ export function createRelay({allowOrigins, readOnly = true, timeout = 15000}) {
           'Access-Control-Max-Age': '600', ...(req.headers['access-control-request-private-network'] === 'true' ? {'Access-Control-Allow-Private-Network': 'true'} : {})});
         return res.end();
       }
-      if (req.method === 'GET' && url.pathname === '/session') return send(res, 200, {token, readOnly}, origin);
+      if (req.method === 'GET' && url.pathname === '/session') return send(res, 200, {token, readOnly, writeTimeout}, origin);
       if (req.method === 'GET' && url.pathname === '/events') {
         if (url.searchParams.get('token') !== token) return send(res, 403, fail('TOKEN', 'Invalid session'), origin);
         page?.res.end();
@@ -66,11 +68,11 @@ export function createRelay({allowOrigins, readOnly = true, timeout = 15000}) {
     } catch (error) { send(res, 400, fail('REQUEST', error.message), origin); }
   });
 
-  function forward(command) {
+  function forward(command, wait = timeout) {
     if (!page) return Promise.resolve(fail('NO_PAGE', 'No page is connected'));
     if (pending.size >= 32) return Promise.resolve(fail('BUSY', 'Relay queue full'));
     return new Promise(resolve => {
-      const id = randomUUID(), timer = setTimeout(() => { pending.delete(id); resolve(fail('TIMEOUT', 'Page did not reply')); }, timeout);
+      const id = randomUUID(), timer = setTimeout(() => { pending.delete(id); resolve(fail('TIMEOUT', 'Page did not reply')); }, wait);
       pending.set(id, {resolve, timer});
       page.res.write('data: ' + JSON.stringify({id, command}) + '\n\n');
     });
@@ -79,15 +81,15 @@ export function createRelay({allowOrigins, readOnly = true, timeout = 15000}) {
   /** Sends one command object to the page. In read-only mode, only commands the page's schemas mark read-only go through. */
   async function exec(command) {
     if (!command || typeof command !== 'object' || typeof command.cmd !== 'string') return fail('COMMAND', 'Expected an object with a cmd string');
-    if (readOnly && !['listCommands', 'getState'].includes(command.cmd)) {
-      if (!readOnlyFlags) {
-        const list = await forward({cmd: 'listCommands'});
-        if (!list.ok) return list;
-        readOnlyFlags = Object.fromEntries(Object.entries(list.data).map(([cmd, schema]) => [cmd, schema?.['x-lumen-readOnly'] === true]));
-      }
-      if (!readOnlyFlags[command.cmd]) return fail('READ_ONLY', 'This MCP server is read-only; restart it with --allow-writes to change the chart');
+    if (['listCommands', 'getState'].includes(command.cmd)) return forward(command);
+    if (!readOnlyFlags) {
+      const list = await forward({cmd: 'listCommands'});
+      if (!list.ok) return list;
+      readOnlyFlags = Object.fromEntries(Object.entries(list.data).map(([cmd, schema]) => [cmd, schema?.['x-lumen-readOnly'] === true]));
     }
-    return forward(command);
+    if (readOnlyFlags[command.cmd]) return forward(command);
+    if (readOnly) return fail('READ_ONLY', 'This MCP server is read-only; restart it with --allow-writes to change the chart');
+    return forward(command, writeTimeout);
   }
 
   return {

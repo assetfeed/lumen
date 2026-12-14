@@ -38,7 +38,7 @@ async function fakePage(base, answer, origin = APP) {
           if (!line.startsWith('data: ')) continue;
           const {id, command} = JSON.parse(line.slice(6));
           seen.push(command);
-          await fetch(base + '/result', {method: 'POST', headers: {Origin: origin, 'Content-Type': 'application/json', 'X-Lumen-Session': token}, body: JSON.stringify({id, result: answer(command)})});
+          await fetch(base + '/result', {method: 'POST', headers: {Origin: origin, 'Content-Type': 'application/json', 'X-Lumen-Session': token}, body: JSON.stringify({id, result: await answer(command)})});
         }
       }
     } catch (error) { if (error.name !== 'AbortError') throw error; }
@@ -68,7 +68,7 @@ test('relay accepts only allowed origins on a loopback Host and answers prefligh
     assert.equal(rebound, 403, 'rebinding Host');
     const ok = await fetch(base + '/session', {headers: {Origin: APP}});
     assert.equal(ok.headers.get('access-control-allow-origin'), APP);
-    assert.deepEqual(Object.keys(await ok.json()).sort(), ['readOnly', 'token']);
+    assert.deepEqual(Object.keys(await ok.json()).sort(), ['readOnly', 'token', 'writeTimeout']);
     const preflight = await fetch(base + '/result', {method: 'OPTIONS', headers: {Origin: APP, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Private-Network': 'true'}});
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers.get('access-control-allow-private-network'), 'true');
@@ -132,4 +132,82 @@ test('page connector only talks to a loopback server and needs a chart', () => {
   assert.throws(() => connectChartToMcp({}), /chart/);
   assert.throws(() => connectChartToMcp({exec() {}}, {url: 'http://example.com:4180'}), /this machine/);
   assert.throws(() => connectChartToMcp({exec() {}}, {url: 'https://127.0.0.1:4180'}), /http/);
+});
+
+test('writes get the longer writeTimeout; reads keep the short one', async () => {
+  const relay = createRelay({allowOrigins: [APP], readOnly: false, timeout: 40, writeTimeout: 400}), base = await listening(relay);
+  const slow = command => new Promise(r => setTimeout(() => r(pageAnswer(command)), 150));
+  const page = await fakePage(base, command => command.cmd === 'listCommands' ? pageAnswer(command) : slow(command));
+  try {
+    assert.equal((await (await fetch(base + '/session', {headers: {Origin: APP}})).json()).writeTimeout, 400);
+    assert.deepEqual(await relay.exec({cmd: 'addIndicator', id: 'EMA'}), {ok: true, data: {key: 'EMA-1'}});
+    assert.equal((await relay.exec({cmd: 'screenshot'})).error.code, 'TIMEOUT');
+    await new Promise(r => setTimeout(r, 200)); // let the slow page finish replying
+  } finally { page.close(); await relay.close(); }
+});
+
+// The page connector, driven with stand-ins for fetch and EventSource.
+function fakeBrowser({writeTimeout} = {}) {
+  const posted = [], sources = [];
+  const saved = {fetch: globalThis.fetch, EventSource: globalThis.EventSource};
+  globalThis.fetch = async (url, init = {}) => {
+    const path = new URL(url).pathname;
+    if (path === '/session') return {ok: true, json: async () => ({token: 't', readOnly: false, ...(writeTimeout ? {writeTimeout} : {})})};
+    if (path === '/result') { posted.push(JSON.parse(init.body)); return {ok: true}; }
+    throw Error('unexpected ' + url);
+  };
+  globalThis.EventSource = class { constructor(url) { this.url = url; sources.push(this); queueMicrotask(() => this.onopen?.()); } close() { this.closed = true; } };
+  const send = (id, command) => sources.at(-1).onmessage({data: JSON.stringify({id, command})});
+  const restore = () => Object.assign(globalThis, saved);
+  return {posted, sources, send, restore};
+}
+const settle = (ms = 20) => new Promise(r => setTimeout(r, ms));
+
+test('confirmWrites: reads run directly, writes wait for the answer, denial is reported', async () => {
+  const browser = fakeBrowser({writeTimeout: 60000}), ran = [], asked = [];
+  const answers = [true, false];
+  const chart = {exec: async command => { ran.push(command.cmd); return {ok: true, data: command.cmd}; }};
+  const stop = connectChartToMcp(chart, {confirmWrites: async command => { asked.push(command.cmd); return answers.shift(); }});
+  try {
+    await settle();
+    browser.send('1', {cmd: 'getState'});
+    browser.send('2', {cmd: 'addIndicator', id: 'EMA'});
+    browser.send('3', {cmd: 'addIndicator', id: 'RSI'});
+    await settle();
+    assert.deepEqual(asked, ['addIndicator', 'addIndicator']);
+    assert.deepEqual(ran, ['getState', 'addIndicator']);
+    const byId = Object.fromEntries(browser.posted.map(p => [p.id, p.result]));
+    assert.equal(byId['1'].ok, true);
+    assert.equal(byId['2'].ok, true);
+    assert.equal(byId['3'].error.code, 'DENIED');
+  } finally { stop(); browser.restore(); }
+});
+
+test('confirmWrites: an unanswered question times out before the server stops waiting', async () => {
+  // An older server sends no writeTimeout: the page assumes 15 s; this one says 2.5 s.
+  const browser = fakeBrowser({writeTimeout: 2600}), ran = [];
+  let signal;
+  const stop = connectChartToMcp({exec: async c => { ran.push(c.cmd); return {ok: true}; }}, {confirmWrites: (command, options) => { signal = options.signal; return new Promise(() => {}); }});
+  try {
+    await settle();
+    const started = Date.now();
+    browser.send('1', {cmd: 'addIndicator', id: 'EMA'});
+    while (!browser.posted.length && Date.now() - started < 3000) await settle(20);
+    assert.equal(browser.posted[0].result.error.code, 'NOT_APPROVED');
+    assert.ok(Date.now() - started < 2600, 'answered before the server timeout');
+    assert.equal(signal.aborted, true);
+    assert.deepEqual(ran, []);
+  } finally { stop(); browser.restore(); }
+});
+
+test('confirmWrites: false runs writes without asking; bad values are refused', async () => {
+  const browser = fakeBrowser(), ran = [];
+  const stop = connectChartToMcp({exec: async c => { ran.push(c.cmd); return {ok: true}; }}, {confirmWrites: false});
+  try {
+    await settle();
+    browser.send('1', {cmd: 'addIndicator', id: 'EMA'});
+    await settle();
+    assert.deepEqual(ran, ['addIndicator']);
+  } finally { stop(); browser.restore(); }
+  assert.throws(() => connectChartToMcp({exec() {}}, {confirmWrites: 'yes'}), /confirmWrites/);
 });
