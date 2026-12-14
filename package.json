@@ -1,6 +1,6 @@
 {
   "name": "lumen-ohlcv",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Browser-native OHLCV charts with local indicators, wallet-flow overlays and multi-pane workspaces.",
   "keywords": [
     "candlestick",
