@@ -44,12 +44,12 @@ test('side follows the pool perspective and base selection flips price and amoun
   const word = n => (n < 0n ? (1n << 256n) + n : n).toString(16).padStart(64, '0');
   // Pool pays 2 WETH (token1 -2e18) and receives 6000 USDC (token0 +6000e6): a WETH buy at 3000.
   const log = {topics: [SWAP_TOPICS.v3], data: '0x' + [6000_000000n, -2n * 10n ** 18n, 0n, 0n, 0n].map(word).join(''), blockNumber: '0x10', logIndex: '0x1', blockTimestamp: '0x5'};
-  assert.deepEqual(decodeSwapLog(log, options), {time: 5000, price: 3000, amount: 2, side: 'buy', blockNumber: 16, logIndex: 1, tx: undefined});
+  assert.deepEqual(decodeSwapLog(log, options), {time: 5000, price: 3000, amount: 2, side: 'buy', priceError: 1 / 6e9, blockNumber: 16, logIndex: 1, tx: undefined});
   const usdc = decodeSwapLog(log, {base: 0, decimals0: 6, decimals1: 18});
   assert.deepEqual([usdc.price, usdc.amount, usdc.side], [2 / 6000, 6000, 'sell']);
   // The same trade through a V2 pair: amount0In = 6000 USDC, amount1Out = 2 WETH.
   const v2log = {topics: [SWAP_TOPICS.v2], data: '0x' + [6000_000000n, 0n, 0n, 2n * 10n ** 18n].map(word).join(''), blockNumber: '0x10', logIndex: '0x2', blockTimestamp: '0x5'};
-  assert.deepEqual(decodeSwapLog(v2log, options), {time: 5000, price: 3000, amount: 2, side: 'buy', blockNumber: 16, logIndex: 2, tx: undefined});
+  assert.deepEqual(decodeSwapLog(v2log, options), {time: 5000, price: 3000, amount: 2, side: 'buy', priceError: 1 / 6e9, blockNumber: 16, logIndex: 2, tx: undefined});
 });
 
 test('malformed or one-sided logs are rejected', () => {
@@ -89,6 +89,16 @@ test('minAmount drops dust swaps whose rounded prices would distort candles', ()
   assert.ok(lowest(all) < lowest(clean));
   const mid = median(swaps.map(s => s.price));
   for (const c of clean) assert.ok(c.low / mid > 0.98 && c.high / mid < 1.02);
+});
+
+test('maxPriceError drops swaps whose integer rounding can move the price', () => {
+  const swaps = v2.logs.map(log => decodeSwapLog(log, options));
+  const dust = swaps.filter(s => s.amount < 1e-6);
+  assert.ok(dust.length && dust.every(s => s.priceError > 0.01), 'dust prices can be off by more than 1%');
+  const clean = swapsToCandles(swaps, 60_000, {maxPriceError: 0.001}), mid = median(swaps.map(s => s.price));
+  assert.equal(clean.reduce((n, c) => n + c.volume, 0).toFixed(9), swaps.filter(s => s.priceError <= 0.001).reduce((n, s) => n + s.amount, 0).toFixed(9));
+  for (const c of clean) assert.ok(c.low / mid > 0.98 && c.high / mid < 1.02);
+  assert.throws(() => swapsToCandles(swaps, 60_000, {maxPriceError: 0}), /maxPriceError/);
 });
 
 test('markers keep swaps at or above the threshold with side colors', () => {

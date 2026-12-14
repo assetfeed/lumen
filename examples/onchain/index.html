@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen · Live candles from any Uniswap pool</title><link rel="stylesheet" href="./page.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>Lumen<span>On-chain</span></div>
+  <form id="form" class="pool-form" autocomplete="off">
+    <label>Pool <input id="pool" name="pool" spellcheck="false" placeholder="0x… Uniswap V2 pair or V3 pool" required pattern="0x[0-9a-fA-F]{40}"></label>
+    <label>RPC <input id="rpc" name="rpc" spellcheck="false" placeholder="https://…" required type="url"></label>
+    <button type="submit">Chart it</button>
+  </form>
+</header>
+<main>
+  <section class="summary">
+    <div><h1 id="title">Live candles from any Uniswap pool</h1><span class="muted" id="venue">Paste a Uniswap V2 pair or V3 pool address and a JSON-RPC endpoint for its chain.</span></div>
+    <div class="presets" id="presets" aria-label="Examples"></div>
+  </section>
+  <section class="workspace"><div id="chart" class="mount" aria-label="Candlestick chart"></div></section>
+  <footer><span id="status" role="status">Nothing loaded yet.</span><span class="muted">Runs in your browser: requests go straight to the RPC you choose. Prices are swap execution prices. <a href="../../docs/onchain-swaps.md">How it works</a></span></footer>
+</main>
+<script type="module" src="./page.mjs"></script>
+</body></html>

@@ -12,7 +12,7 @@
 
 <p align="center"><img src="docs/demo/workspace.zh.png" width="960" alt="BTC/USD 图表、钱包成交、24 小时行情列表和可拖动的历史缩略图"></p>
 
-<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>在线演示</strong></a> · <a href="#quick-start"><strong>快速开始</strong></a> · <a href="#docs"><strong>文档</strong></a> · <a href="#gallery"><strong>图集</strong></a> · <a href="#performance"><strong>性能实测</strong></a></p>
+<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>在线演示</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>链上演示</strong></a> · <a href="#quick-start"><strong>快速开始</strong></a> · <a href="#docs"><strong>文档</strong></a> · <a href="#gallery"><strong>图集</strong></a> · <a href="#performance"><strong>性能实测</strong></a></p>
 
 独立工作区展示的是模拟行情和钱包成交。
 

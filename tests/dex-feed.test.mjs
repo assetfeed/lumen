@@ -124,6 +124,7 @@ test('opt-in trades carry the swap recipient and an explorer link', async () => 
 
 test('input validation and JSON-RPC errors', async () => {
   await assert.rejects(evmPoolDatafeed({rpc: async () => '0x', pool: 'nope'}), /pool/);
+  await assert.rejects(evmPoolDatafeed({rpc: async () => { throw Error('execution reverted'); }, pool: '0x' + '1'.repeat(40)}), /Not a Uniswap V2 pair or V3 pool.*execution reverted/);
   await assert.rejects(evmPoolDatafeed({rpc: async () => '0x', pool: '0x' + '1'.repeat(40), blockRange: 0}), /blockRange/);
   await assert.rejects(evmPoolDatafeed({rpc: async () => '0x', pool: '0x' + '1'.repeat(40), intervals: ['1M']}), /interval/);
   assert.throws(() => jsonRpc('ftp://example.com'), /http/);

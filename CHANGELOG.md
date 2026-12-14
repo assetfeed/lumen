@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the on-chain demo (`examples/onchain/`, on GitHub Pages): paste any Uniswap V2/V3 pool and RPC endpoint to chart it live.
+- `decodeSwapLog` reports `priceError`; `swapsToCandles` and `evmPoolDatafeed` accept `maxPriceError` to drop dust swaps with rounded prices. `evmPoolDatafeed` explains when an address is not a pool.
 - Add `evmPoolDatafeed` to `lumen-ohlcv/dex`: a live datafeed for any Uniswap V2 pair or V3 pool from a JSON-RPC endpoint, with paged history, polling updates and optional trade markers. [Guide](docs/onchain-swaps.md#live-datafeed)
 
 ## 0.8.0
