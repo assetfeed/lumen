@@ -42,7 +42,7 @@ jobs:
           <meta charset="utf-8">
           <title>Lumen</title>
           <meta http-equiv="refresh" content="0; url=dist/index.html">
-          <p><a href="dist/index.html">Open the Lumen workspace</a> · <a href="examples/demo/">Recorded demo</a> · <a href="https://github.com/levyflux/lumen">Source</a></p>
+          <p><a href="dist/index.html">Open the Lumen workspace</a> · <a href="examples/demo/">Recorded demo</a> · <a href="examples/onchain/">Live candles from any Uniswap pool</a> · <a href="https://github.com/levyflux/lumen">Source</a></p>
           HTML
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

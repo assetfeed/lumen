@@ -4,6 +4,8 @@
 
 ## Live datafeed
 
+Try it in the [on-chain demo](https://levyflux.github.io/lumen/examples/onchain/): paste a pool address and an RPC endpoint. Its source is [`examples/onchain/`](../examples/onchain/page.mjs).
+
 ```js
 import {Chart} from 'lumen-ohlcv';
 import {evmPoolDatafeed} from 'lumen-ohlcv/dex';
@@ -28,6 +30,7 @@ It reads `token0`, `token1`, their `decimals` and `symbol`, and detects V3 (`slo
 | `intervals` | `1m 5m 15m 1h 4h 1d` | Intervals offered to the chart |
 | `priceScale`, `label` | from the pool | Display decimals and symbol |
 | `minAmount` | `0` | Skip smaller swaps in candles |
+| `maxPriceError` | none | Skip swaps whose price can be off by more than this fraction from integer rounding (`1 / smaller raw amount`). `0.001` removes dust prints such as 0.00000001 WETH for 0.000014 USDC |
 | `confirmations` | `0` | Stay this many blocks behind the head. Raise it if your chain reorganizes; logs from blocks that are later dropped are not retracted |
 | `blockRange` | `500` | Blocks per `eth_getLogs` request. Providers cap this differently; some allow only 100 |
 | `maxRequests` | `40` | `eth_getLogs` requests per history load. Busy pools fill a window quickly; quiet pools or long intervals may return fewer candles |

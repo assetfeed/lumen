@@ -12,7 +12,7 @@
 
 <p align="center"><img src="docs/demo/workspace.en.png" width="960" alt="BTC/USD with wallet trades, a 24-hour watchlist and a draggable history strip"></p>
 
-<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>Live demo</strong></a> · <a href="#quick-start"><strong>Quick start</strong></a> · <a href="#docs"><strong>Docs</strong></a> · <a href="#gallery"><strong>Gallery</strong></a> · <a href="#performance"><strong>Benchmarks</strong></a></p>
+<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>Live demo</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>On-chain demo</strong></a> · <a href="#quick-start"><strong>Quick start</strong></a> · <a href="#docs"><strong>Docs</strong></a> · <a href="#gallery"><strong>Gallery</strong></a> · <a href="#performance"><strong>Benchmarks</strong></a></p>
 
 The standalone workspace uses simulated prices and wallet trades.
 

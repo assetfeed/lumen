@@ -19,13 +19,15 @@ export interface DecodedSwap {
  amount:number;
  /** buy when the pool paid out base. */
  side:'buy'|'sell';
+ /** Upper bound on price's relative rounding error: 1 / the smaller raw token amount. */
+ priceError:number;
  blockNumber:number;
  logIndex:number;
  tx:string|undefined;
 }
 export declare function decodeSwapLog(log:SwapLogLike,options:DecodeSwapOptions):DecodedSwap;
 /** OHLCV candles; volume is the base amount. Buckets with no swaps are omitted. */
-export declare function swapsToCandles(swaps:DecodedSwap[],intervalMs:number,options?:{/** Skip swaps below this base amount. Default 0. */minAmount?:number}):{time:number;open:number;high:number;low:number;close:number;volume:number}[];
+export declare function swapsToCandles(swaps:DecodedSwap[],intervalMs:number,options?:{/** Skip swaps below this base amount. Default 0. */minAmount?:number;/** Skip swaps whose price rounding error can exceed this fraction, e.g. 0.001. Default Infinity. */maxPriceError?:number}):{time:number;open:number;high:number;low:number;close:number;volume:number}[];
 export interface SwapMarkerOptions {minAmount:number;buyColor?:string;sellColor?:string;format?:(amount:number)=>string}
 export declare function swapMarkers(swaps:DecodedSwap[],options:SwapMarkerOptions):PluginMarker[];
 
@@ -50,6 +52,8 @@ export interface EvmPoolDatafeedOptions {
  label?:string;
  /** Skip swaps smaller than this base amount in candles. Default 0. */
  minAmount?:number;
+ /** Skip swaps whose price rounding error can exceed this fraction, e.g. 0.001. Default Infinity. */
+ maxPriceError?:number;
  /** Stay this many blocks behind the head. Default 0. */
  confirmations?:number;
  /** Blocks per eth_getLogs request; match your provider's cap. Default 500. */
