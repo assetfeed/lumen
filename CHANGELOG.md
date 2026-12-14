@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
+
+The 0.8 features work without a checkout: live candles from any Uniswap pool, an on-chain demo on GitHub Pages, and an MCP server for charts in your own app.
 
 - Add `lumen-ohlcv/agent-connect` and the `lumen-ohlcv-mcp` server package (`mcp/`): MCP clients can read and drive a chart in your own app. Pages connect only from origins passed with `--allow-origin`; read-only unless started with `--allow-writes`. [Setup](mcp/README.md)
 - Add the on-chain demo (`examples/onchain/`, on GitHub Pages): paste any Uniswap V2/V3 pool and RPC endpoint to chart it live.
