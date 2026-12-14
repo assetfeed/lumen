@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `evmPoolDatafeed` to `lumen-ohlcv/dex`: a live datafeed for any Uniswap V2 pair or V3 pool from a JSON-RPC endpoint, with paged history, polling updates and optional trade markers. [Guide](docs/onchain-swaps.md#live-datafeed)
+
 ## 0.8.0
 
 Adds framework components, a migration path for existing datafeeds, an MCP server for AI clients and on-chain swap candles.
