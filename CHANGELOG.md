@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.0
+
+Charts that load candles from your own backend, and agents that ask before they change a chart.
+
+- Add `lumen-ohlcv/feeds` for candles from your own API:
+  - `restDatafeed` builds a datafeed from a URL template and reads common candle shapes without mapping. Live updates come from `pollMs` or a `live` stream.
+  - `websocketDatafeed` is a live-only stream with subscribe messages and reconnect.
+  - `combineDatafeeds` takes history from one datafeed and live updates from another, including `evmPoolDatafeed` with `merge: 'extend'`.
+  - `parseCandle` is the default row reader.
+
+  [Guide](docs/own-backend.md)
+- Add the [Use your own backend](docs/own-backend.md) walkthrough: endpoint contract, connecting, live updates, checks and common problems. Linked from the READMEs, getting started and the AI prompts.
+- **Changed:** with `lumen-ohlcv-mcp --allow-writes`, `connectChartToMcp` now asks the page's user before each command that changes the chart: Allow, Allow for this session, or Deny.
+  - Denials return `DENIED`; unanswered prompts return `NOT_APPROVED`.
+  - Pass `confirmWrites` a function for your own UI, or `false` for the previous behavior.
+
+  [Setup](mcp/README.md#approving-changes)
+- `lumen-ohlcv-mcp` 0.2.0: waits 60 seconds for commands that change the chart (reads keep 15 seconds) and tells the page that limit, so a prompt never outlives the request. `chart_exec` tells agents not to retry a denial.
+- Fix: on phones, the drawing tools no longer show as a block above the candles while the chart loads on a first visit.
+
 ## 0.9.0
 
 The 0.8 features work without a checkout: live candles from any Uniswap pool, an on-chain demo on GitHub Pages, and an MCP server for charts in your own app.
