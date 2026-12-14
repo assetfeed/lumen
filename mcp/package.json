@@ -1,6 +1,6 @@
 {
   "name": "lumen-ohlcv-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that lets Claude, Cursor and other MCP clients read and drive a Lumen chart in your own web app.",
   "type": "module",
   "license": "MIT",
