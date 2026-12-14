@@ -1,11 +1,48 @@
 # Candles from on-chain swaps
 
-`lumen-ohlcv/dex` turns raw Uniswap V2 and V3 `Swap` event logs into Lumen candles and trade markers. It works with any pool that emits the same events, on any EVM chain. It does not fetch anything: you bring the logs from your own RPC provider or indexer.
+`lumen-ohlcv/dex` turns Uniswap V2 and V3 `Swap` event logs into Lumen candles and trade markers. It works with any pool that emits the same events, on any EVM chain. Use `evmPoolDatafeed` to chart a pool live from a JSON-RPC endpoint, or the lower-level functions when you already have the logs.
+
+## Live datafeed
 
 ```js
 import {Chart} from 'lumen-ohlcv';
-import {decodeSwapLog, swapsToCandles, swapMarkers, SWAP_TOPICS} from 'lumen-ohlcv/dex';
+import {evmPoolDatafeed} from 'lumen-ohlcv/dex';
 
+const datafeed = await evmPoolDatafeed({
+  rpc: 'https://your-ethereum-rpc.example',            // or (method, params) => result
+  pool: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640',  // Uniswap V3 USDC/WETH 0.05%
+  blockRange: 50,                                      // your provider's eth_getLogs block cap
+  minAmount: 0.001                                     // ignore dust swaps in candles
+});
+const chart = new Chart(element, {datafeed, interval: '1m'});
+```
+
+It reads `token0`, `token1`, their `decimals` and `symbol`, and detects V3 (`slot0()`) or V2 (`getReserves()`). History walks `eth_getLogs` backwards from the head in `blockRange` chunks, `concurrency` at a time, until it covers the requested window or reaches `limit` candles or `maxRequests` requests. Live updates poll for new blocks every `pollMs` and continue the last history candle. Logs carry their block time when the provider includes `blockTimestamp`; otherwise the feed reads block headers.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `rpc` | required | JSON-RPC URL, or a `(method, params) => result` function (wrap a viem or ethers provider this way) |
+| `pool` | required | V2 pair or V3 pool address |
+| `base` | `'auto'` | Token index to price. `'auto'` picks the token worth at least one unit of the other, so WETH/USDC charts WETH in USDC |
+| `version` | `'auto'` | `'v2'` or `'v3'` to skip detection |
+| `intervals` | `1m 5m 15m 1h 4h 1d` | Intervals offered to the chart |
+| `priceScale`, `label` | from the pool | Display decimals and symbol |
+| `minAmount` | `0` | Skip smaller swaps in candles |
+| `confirmations` | `0` | Stay this many blocks behind the head. Raise it if your chain reorganizes; logs from blocks that are later dropped are not retracted |
+| `blockRange` | `500` | Blocks per `eth_getLogs` request. Providers cap this differently; some allow only 100 |
+| `maxRequests` | `40` | `eth_getLogs` requests per history load. Busy pools fill a window quickly; quiet pools or long intervals may return fewer candles |
+| `concurrency` | `8` | History requests in flight at once |
+| `pollMs` | `4000` | Live polling interval |
+| `trades`, `txUrl` | `false` | Send live swaps to the chart's trade markers, labelled with the swap recipient, with an explorer link from `txUrl(hash)` |
+
+The feed sends requests straight from the browser. Public endpoints rate-limit and may block cross-origin requests; for production use your own endpoint or a proxy. In a test against a public Ethereum endpoint, 300 one-minute candles for the USDC/WETH 0.05% pool took about 4 seconds (32 `eth_getLogs` calls of 50 blocks).
+
+## Decoding logs yourself
+
+```js
+import {decodeSwapLog, jsonRpc, swapsToCandles, swapMarkers, SWAP_TOPICS} from 'lumen-ohlcv/dex';
+
+const rpc = jsonRpc('https://your-ethereum-rpc.example');
 // Uniswap V3 USDC/WETH 0.05% on Ethereum: token0 = USDC (6 decimals), token1 = WETH (18).
 const logs = await rpc('eth_getLogs', [{address: pool, topics: [SWAP_TOPICS.v3], fromBlock, toBlock}]);
 const swaps = logs.map(log => decodeSwapLog(log, {base: 1, decimals0: 6, decimals1: 18}));
