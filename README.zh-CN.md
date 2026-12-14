@@ -113,7 +113,9 @@ npm i lumen-ohlcv
 <details>
 <summary>用 Cursor、Codex 或 Claude Code 接入 Lumen 的提示词</summary>
 
-> 用本项目的包管理器安装 npm 包 `lumen-ohlcv`。从 `lumen-ohlcv/chart` 引入 `{ Chart }`，挂载到我指定的组件中，显式设置 `height`，`intervalMs` 与我的 K 线周期一致。把我的 OHLCV 数据转换为 `{time, open, high, low, close, volume}`，`time` 为整数 Unix 毫秒（UTC），按时间升序且不重复，再传给 `chart.setData(bars, symbol)`。调用其他图表方法前先等待 `chart.ready`。实时数据用 `chart.update(bar)` 替换最后一根或追加更新的一根。组件卸载时调用 `chart.destroy()`。只使用 https://github.com/levyflux/lumen/blob/main/docs/api.md 中记载的接口。运行项目的构建和测试，列出改动的文件；如有失败，报告具体步骤与错误。
+> 用本项目的包管理器安装 npm 包 `lumen-ohlcv`。在 React 或 Vue 中，于我指定的组件里渲染 `lumen-ohlcv/react` 或 `lumen-ohlcv/vue` 的 `LumenChart`，传入 `data`、`title` 和显式的 `height`，`intervalMs` 等图表设置放在 `options` 里；否则从 `lumen-ohlcv/chart` 引入 `{ Chart }` 挂载，显式设置 `height`，`intervalMs` 与我的 K 线周期一致。把我的 OHLCV 数据转换为 `{time, open, high, low, close, volume}`，`time` 为整数 Unix 毫秒（UTC），按时间升序且不重复，再传给 `chart.setData(bars, symbol)`。调用其他图表方法前先等待 `chart.ready`。实时数据用 `chart.update(bar)` 替换最后一根或追加更新的一根。组件卸载时调用 `chart.destroy()`（`LumenChart` 会自动处理）。如果数据来自 Uniswap V2/V3 池子，不要自己转换 K 线，改用 `lumen-ohlcv/dex` 的 `evmPoolDatafeed({rpc, pool})` 作为图表的 `datafeed`。如果已有 TradingView Charting Library 的 datafeed，用 `lumen-ohlcv/datafeed-compat` 的 `fromChartingLibraryDatafeed` 包一层。只使用 https://github.com/levyflux/lumen/blob/main/docs/api.md 中记载的接口。运行项目的构建和测试，列出改动的文件；如有失败，报告具体步骤与错误。
+
+想在开发时让 Claude 等 MCP 客户端操作图表，调用 `lumen-ohlcv/agent-connect` 的 `connectChartToMcp(chart)`，并参考 [`lumen-ohlcv-mcp` 配置方法](mcp/README.md)（英文）。
 
 </details>
 
