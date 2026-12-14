@@ -9,6 +9,10 @@ The package uses ECMAScript modules. Times are integer Unix milliseconds. The de
 | /direct and /direct/dev | mountChart, both registries, formatVolume, flashNumberChange, identiconData, paintIdenticon | [Direct](../types/direct.d.ts) |
 | /element and /lumen-element.mjs | LumenElement, defineLumenElement, createLumenElementClass. Importing this entry registers lumen-chart when a custom element registry is present. | [Element](../types/lumen-element.d.ts) |
 | /market-providers | createMarketProviders, createProviderFeed, parseMarketImport, mountMarketProviders (async) | [Providers](../types/market-providers.d.ts) |
+| /react and /vue | LumenChart component: props data, title, trades, theme, options (read at mount), height, onReady; the ref is the Chart. React and Vue are optional peer dependencies. [Guide](getting-started.md#react-and-vue) | [React](../types/react.d.ts) · [Vue](../types/vue.d.ts) |
+| /datafeed-compat | fromChartingLibraryDatafeed (async), resolutionToInterval. [Guide](migrate-datafeed.md) | [Compat](../types/datafeed-compat.d.ts) |
+| /dex | evmPoolDatafeed (async), jsonRpc, decodeSwapLog, swapsToCandles, swapMarkers, SWAP_TOPICS. [Guide](onchain-swaps.md) | [DEX](../types/dex.d.ts) |
+| /agent-connect | connectChartToMcp: lets a local lumen-ohlcv-mcp server drive a chart. [Setup](../mcp/README.md) | [Connect](../types/agent-connect.d.ts) |
 | /index.html | Standalone document asset; resolve its URL or open it as a page. | [Asset](../types/html-asset.d.ts) |
 
 The indicator registry exports registerIndicator, unregisterIndicator, listIndicators and loadBuiltinIndicators. The datafeed registry exports registerDatafeed, unregisterDatafeed and listDatafeeds. [First chart](getting-started.md) · [Plugins](plugins.md)
