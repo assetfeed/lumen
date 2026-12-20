@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen · Mention spikes</title><link rel="stylesheet" href="../embed/style.css"><style>body{color:#cfd6df}p,.status{color:#9aa5b1}a{color:#7cc4ff}#spike-chart{height:650px}</style></head>
+<body><header><h1>Lumen · Mention spikes</h1><p>Synthetic fixture · <a href="./">CSV and session plugins</a> · <a href="README.md">Plugin notes</a></p></header>
+<div class="controls"><button id="d1" type="button" aria-pressed="true">1D</button><button id="h1" type="button" aria-pressed="false">1h</button><button id="theme" type="button">Light / dark</button><span class="status" id="demo-status">Loading local fixture…</span></div>
+<main><section class="card wide"><div id="spike-chart"></div></section></main>
+<ul id="notes"></ul>
+<p>Dots appear on 1D candles only. Switch to 1h and they are removed. All numbers are invented for this demo. Real daily mention counts are available from the AssetFeed API.</p>
+<script type="module">
+import Lumen from '../../lib/lumen.mjs';
+import {createCsvFeed} from './csv-feed.mjs';
+import {mentionSpikes,findSpikes} from './mention-spikes.mjs';
+const text=name=>fetch(name).then(r=>r.ok?r.text():Promise.reject(Error(name+' '+r.status)));
+const [dailyText,hourlyText,json]=await Promise.all([text('mention-spikes-1d.csv'),text('mention-spikes-1h.csv'),text('mention-spikes-sample.json')]);
+const series=JSON.parse(json).series,feeds={'1d':createCsvFeed(dailyText,{interval:'1d'}),'1h':createCsvFeed(hourlyText,{interval:'1h'})};
+const feed={info:()=>({symbol:'Synthetic / USD · demo',priceScale:100,intervals:['1d','1h']}),history:request=>feeds[request.interval].history(request),subscribe:()=>()=>{}};
+const candles=await feeds['1d'].history({interval:'1d',from:0,to:Date.now(),limit:800});
+const chart=new Lumen.Chart(document.querySelector('#spike-chart'),{height:'100%',initialPanes:[],drawingScope:'mention-spikes',datafeed:feed,interval:'1d',history:{from:0,to:Date.now(),limit:800}});
+window.chart=chart;
+const status=document.querySelector('#demo-status'),buttons={'1d':document.querySelector('#d1'),'1h':document.querySelector('#h1')};
+window.demoReady=(async()=>{
+ await chart.ready;chart.plugins.use(mentionSpikes({series,candles}));
+ const spikes=findSpikes(series),spike=spikes[0],spikeDay=new Set(spikes.map(s=>s.date)),normal=series.find((s,i)=>i>20&&!spikeDay.has(s.date));
+ const notes=document.querySelector('#notes');
+ for(const line of [normal.date+': '+normal.value+' mentions, normal day, no dot.',spike.date+': '+spike.value+' mentions, '+spike.ratio.toFixed(1)+'x the 14-day median of '+spike.baseline+', spike, dot.'])notes.append(Object.assign(document.createElement('li'),{textContent:line}));
+ status.textContent=candles.length+' synthetic 1D candles · '+spikes.length+' spike days';document.body.dataset.ready='true';return true;
+})();window.demoReady.catch(error=>status.textContent=error.message);
+for(const [interval,button] of Object.entries(buttons))button.onclick=async()=>{try{await chart.setInterval(interval);for(const [key,other] of Object.entries(buttons))other.setAttribute('aria-pressed',String(key===interval));}catch(error){status.textContent=error.message;}};
+let light=false;document.querySelector('#theme').onclick=()=>chart.setTheme((light=!light)?'light':'dark');
+</script></body></html>
