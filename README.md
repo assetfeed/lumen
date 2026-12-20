@@ -12,7 +12,7 @@
 
 <p align="center"><img src="docs/demo/workspace.en.png" width="960" alt="BTC/USD with wallet trades, a 24-hour watchlist and a draggable history strip"></p>
 
-<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>Live demo</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>On-chain demo</strong></a> · <a href="#quick-start"><strong>Quick start</strong></a> · <a href="#docs"><strong>Docs</strong></a> · <a href="#gallery"><strong>Gallery</strong></a> · <a href="#performance"><strong>Benchmarks</strong></a></p>
+<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>Live demo</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>On-chain demo</strong></a> · <a href="#quick-start"><strong>Quick start</strong></a> · <a href="#docs"><strong>Docs</strong></a> · <a href="#gallery"><strong>Gallery</strong></a> · <a href="#performance"><strong>Benchmarks</strong></a> · <a href="https://levyflux.github.io/lumen/examples/race/"><strong>Race it in your browser</strong></a></p>
 
 The standalone workspace uses simulated prices and wallet trades.
 
@@ -27,6 +27,7 @@ Recorded ETH/USDC bars and synthetic wallet fills in the local demo. [Desktop vi
 
 ## Why Lumen
 
+- **Built for long histories.** In the repository benchmark, Lumen loaded one million candles in about 32 ms and kept about 48 MB in memory. TradingView Lightweight Charts 5.3.0 took about 1 s and kept about 836 MB. [Run the same load in your browser](https://levyflux.github.io/lumen/examples/race/) or see [the method and its limits](#performance).
 - **Fast, lightweight startup.** The direct embed loads about 39.6 KB of gzipped JavaScript for the first chart. It draws candles in the browser without an iframe. The standalone page embeds a small Rust/WASM module for aggregating bars.
 - **100% customizable, zero vendor lock-in.** MIT-licensed full source code you actually own. Customize themes, multi-pane layouts, canvas overlays, custom indicators, plugins, and Lumen Script (which imports a subset of Pine Script® syntax) without fighting a closed-source iframe or watermark.
 - **Built for real trading & on-chain workflows.** Stream your own OHLCV data, inspect wallet fills and wallet-flow panes alongside 100 built-in indicators, draw levels, replay bars, run local backtests, or place paper orders—all in one surface.
@@ -327,7 +328,7 @@ Bridge origins must match the sender exactly (HTTP or HTTPS). Read-only mode app
 
 ¹ We tested a local rc.52 development build of Lumen. Timings include two animation-frame callbacks and exclude initial downloads. Memory is the increase in JS heap and backing storage after garbage collection. Advanced Charts [normally requests data on demand](https://www.tradingview.com/charting-library-docs/latest/connecting_data/datafeed-api/required-methods/). This stress test supplies all bars at once. Results apply to bulk imports only and cannot predict performance on TradingView.com or a paged feed.
 
-[Method and limits](docs/performance.md#three-library-history-benchmark) · [27 raw samples](docs/perf/history.json) · [Reproduce](benchmarks/README.md#three-library-history-benchmark)
+[Method and limits](docs/performance.md#three-library-history-benchmark) · [27 raw samples](docs/perf/history.json) · [Reproduce](benchmarks/README.md#three-library-history-benchmark) · [Quick version in your browser](https://levyflux.github.io/lumen/examples/race/)
 
 <details>
 <summary>Archived cold start · Lumen rc.48 and TradingView Lightweight Charts 5.3.0</summary>

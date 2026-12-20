@@ -12,7 +12,7 @@
 
 <p align="center"><img src="docs/demo/workspace.zh.png" width="960" alt="BTC/USD 图表、钱包成交、24 小时行情列表和可拖动的历史缩略图"></p>
 
-<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>在线演示</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>链上演示</strong></a> · <a href="#quick-start"><strong>快速开始</strong></a> · <a href="#docs"><strong>文档</strong></a> · <a href="#gallery"><strong>图集</strong></a> · <a href="#performance"><strong>性能实测</strong></a></p>
+<p align="center"><a href="https://levyflux.github.io/lumen/"><strong>在线演示</strong></a> · <a href="https://levyflux.github.io/lumen/examples/onchain/"><strong>链上演示</strong></a> · <a href="#quick-start"><strong>快速开始</strong></a> · <a href="#docs"><strong>文档</strong></a> · <a href="#gallery"><strong>图集</strong></a> · <a href="#performance"><strong>性能实测</strong></a> · <a href="https://levyflux.github.io/lumen/examples/race/"><strong>在浏览器里亲自对比</strong></a></p>
 
 独立工作区展示的是模拟行情和钱包成交。
 
@@ -27,6 +27,7 @@
 
 ## 为什么用 Lumen
 
+- **专为长历史数据设计。** 在仓库自带的基准测试里，Lumen 加载 100 万根 K 线约 32 毫秒，额外占用内存约 48 MB；TradingView Lightweight Charts 5.3.0 约 1 秒、约 836 MB。[在你的浏览器里跑同样的测试](https://levyflux.github.io/lumen/examples/race/)，或查看[测试方法和局限](#performance)。
 - **轻量启动。** 直接嵌入时，首张图表加载约 39.6 KB 的 JavaScript（gzip 压缩后），在浏览器内绘制 K 线，无需 iframe。独立页面另行内嵌一个小型 Rust/WASM 模块，用于将短周期 K 线聚合为长周期 K 线。
 - **彻底开源，极致自定义。** MIT 协议全源码自主可控，没有闭源黑盒、强制 Logo 或接口限制。主题样式、多窗格布局、自定义 Canvas 叠加层、指标插件与 Lumen Script 脚本（可导入 Pine Script® 语法子集）都能按自己产品流深度定制。
 - **原生覆盖交易与链上场景。** 接入任意自有 OHLCV 数据流，在同一条时间轴上结合 100 个内置指标、钱包逐笔成交标记、资金流副图、画线、K 线回放、本地回测与模拟下单。
