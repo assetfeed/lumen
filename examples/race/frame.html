@@ -30,7 +30,6 @@ function generate(n){
   });
 }
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-const heap=()=>performance.memory?.usedJSHeapSize??null;
 const loadScript=(src,integrity)=>new Promise((resolve,reject)=>{
   const s=document.createElement('script');
   Object.assign(s,{src,integrity,crossOrigin:'anonymous',onload:resolve,
@@ -86,10 +85,8 @@ try{
   // Build the history outside the clock, then time only the library's work.
   rows=generate(count);
   await frame();
-  const before=heap();
   const load=await draw(rows.length-240,160,true);
-  const after=heap();
-  report({ok:true,version,load,heapMB:before!=null&&after!=null?(after-before)/1e6:null});
+  report({ok:true,version,load});
 }catch(error){
   report({ok:false,error:String(error?.message??error)});
 }
