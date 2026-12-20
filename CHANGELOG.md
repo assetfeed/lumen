@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+Docs and examples only. The runtime is byte-for-byte the same as 0.10.0.
+
+- Add a [load race](https://levyflux.github.io/lumen/examples/race/) you can run in your own browser: the same 10k, 100k or 1M synthetic bars in Lumen and Lightweight Charts 5.3.0, each on a fresh page in alternating order, timed like the repository benchmark. The READMEs link to it and lead with the long-history result.
+- Add the `mention-spikes` example plugin (`examples/plugins/`): dots on 1D candles for days with unusually many mentions, with an offline fixture. Thanks to @angelina-martynova.
+
 ## 0.10.0
 
 Charts that load candles from your own backend, and agents that ask before they change a chart.
