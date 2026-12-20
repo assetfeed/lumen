@@ -69,8 +69,12 @@
     </section>
   </div>
 
+  <p class="lead" style="margin-top:18px">Memory needs forced garbage collection, which a web page cannot do, so it comes from the
+    <a href="https://github.com/levyflux/lumen#performance">repository benchmark</a> instead: at 1M bars Lumen kept about
+    <b>48 MB</b> beyond the input, and Lightweight Charts 5.3.0 about <b>836 MB</b>.</p>
+
   <table id="table" hidden>
-    <thead><tr><th>Round</th><th>Order</th><th>Lumen ms</th><th>LWC ms</th><th>Lumen heap Δ MB</th><th>LWC heap Δ MB</th></tr></thead>
+    <thead><tr><th>Round</th><th>Order</th><th>Lumen ms</th><th>LWC ms</th></tr></thead>
     <tbody></tbody>
   </table>
 
@@ -81,7 +85,8 @@
       <li>Keep this tab in front while it runs. Browsers slow down animation frames in background tabs, which makes every number meaningless.</li>
       <li>The clock covers setting the data, moving to the newest 160 bars and two animation frames. Building the history happens before the clock starts.</li>
       <li>The same generator and window as the <a href="https://github.com/levyflux/lumen/blob/main/benchmarks/README.md#three-library-history-benchmark">repository benchmark</a>, which also measures memory with forced garbage collection in a controlled browser.</li>
-      <li>"Heap Δ" uses <code>performance.memory</code>, which only Chromium exposes. It is coarse and includes garbage that has not been collected yet. Treat it as a rough signal only.</li>
+      <li>Times near 16.7 ms (or 8.3 ms on a 120 Hz screen) mean the work finished within the two frames the clock always includes. That is the floor this test can show.</li>
+      <li>Memory is not measured here. A web page cannot force garbage collection, and Chrome rounds its memory readings on ordinary sites.</li>
       <li>Lightweight Charts loads from jsDelivr, pinned to 5.3.0 with a subresource integrity hash.</li>
       <li>This is a bulk-import test. Small histories, pan/zoom smoothness and bundle size are other questions: Lightweight Charts ships fewer bytes and pans 10k-bar charts slightly faster. See the <a href="https://github.com/levyflux/lumen#performance">full comparison</a>.</li>
     </ul>
@@ -96,8 +101,6 @@ for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
   count=Number(b.dataset.count);
 };
 const fmt=v=>v==null?'–':v<100?v.toFixed(1):Math.round(v).toLocaleString('en-US');
-// performance.memory is not collected first, so a drop means GC ran mid-load.
-const fmtHeap=v=>v==null?'–':v<0?'GC':fmt(v);
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:null;};
 
 function runOne(engine){
@@ -144,14 +147,16 @@ $('run').onclick=async()=>{
       results.push(row);
       const tr=document.createElement('tr');
       for(const v of [row.round,order.map(e=>e==='lumen'?'Lumen':'LWC').join(' → '),
-        fmt(row.lumen.load),fmt(row.lwc.load),fmtHeap(row.lumen.heapMB),fmtHeap(row.lwc.heapMB)]){
+        fmt(row.lumen.load),fmt(row.lwc.load)]){
         const td=document.createElement('td');td.textContent=v;tr.append(td);
       }
       body.append(tr);
       for(const e of ['lumen','lwc'])$('t-'+e).textContent=fmt(median(results.map(x=>x[e].load)));
     }
     const l=median(results.map(x=>x.lumen.load)),w=median(results.map(x=>x.lwc.load));
-    $('status').textContent=l<w?`Lumen was ${(w/l).toFixed(1)}× faster on this load.`:`Lightweight Charts was ${(l/w).toFixed(1)}× faster on this load.`;
+    const ratio=Math.max(l,w)/Math.min(l,w);
+    $('status').textContent=ratio<1.15?'About the same on this load. Both finished within a couple of frames.'
+      :l<w?`Lumen was ${ratio.toFixed(1)}× faster on this load.`:`Lightweight Charts was ${ratio.toFixed(1)}× faster on this load.`;
     $('copy').hidden=false;
   }catch(err){
     $('status').textContent='Stopped: '+err.message;
