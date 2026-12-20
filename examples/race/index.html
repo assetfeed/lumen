@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen vs Lightweight Charts · load race in your browser</title>
+<meta name="description" content="Load the same 10k, 100k or 1M candles into Lumen and TradingView Lightweight Charts, in your own browser, and compare the time it takes.">
+<style>
+  :root{color-scheme:dark;--bg:#0b1016;--panel:#10161e;--line:#232a34;--text:#e6e9ee;--muted:#8b94a1;--lumen:#30bd6f;--lwc:#5b8def}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+  h1{font-size:26px;margin:0 0 6px}
+  p.lead{color:var(--muted);margin:0 0 22px;max-width:760px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{background:none;border:0;color:var(--muted);padding:8px 14px;font:inherit;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--line);color:var(--text)}
+  .run{background:var(--lumen);color:#05140b;border:0;border-radius:8px;padding:9px 18px;font:600 15px system-ui;cursor:pointer}
+  .run:disabled{opacity:.5;cursor:progress}
+  .ghost{background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  #status{color:var(--muted)}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.panes{grid-template-columns:1fr}}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .pane header{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .pane header b{font-size:15px}.pane header span{color:var(--muted);font-size:13px}
+  .pane .stage{height:360px;position:relative}
+  .pane iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .big{font:700 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px 14px 4px}
+  .sub{color:var(--muted);font-size:13px;padding:0 14px 14px}
+  .lumen .big{color:var(--lumen)}.lwc .big{color:var(--lwc)}
+  table{width:100%;border-collapse:collapse;margin-top:22px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500}
+  details{margin-top:26px;color:var(--muted)}
+  details summary{cursor:pointer;color:var(--text)}
+  a{color:var(--lwc)}
+</style>
+<main>
+  <h1>Load the same candles into two chart libraries</h1>
+  <p class="lead">This page builds one synthetic one-minute history, then times how long
+    <b>Lumen</b> and <b>TradingView Lightweight Charts 5.3.0</b> take to accept it and draw
+    the newest 160 candles with volume. Everything runs in your browser. Nothing is uploaded.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="History size">
+      <button data-count="10000">10k bars</button>
+      <button data-count="100000">100k bars</button>
+      <button data-count="1000000" aria-pressed="true">1M bars</button>
+    </div>
+    <button class="run" id="run">Run 3 rounds</button>
+    <button class="ghost" id="copy" hidden>Copy results</button>
+    <span id="status" role="status">Ready.</span>
+  </div>
+
+  <div class="panes">
+    <section class="pane lumen">
+      <header><b>Lumen</b><span id="v-lumen">MIT</span></header>
+      <div class="stage" id="stage-lumen"></div>
+      <div class="big" id="t-lumen">–</div>
+      <div class="sub" id="s-lumen">median load, ms</div>
+    </section>
+    <section class="pane lwc">
+      <header><b>Lightweight Charts</b><span id="v-lwc">Apache-2.0</span></header>
+      <div class="stage" id="stage-lwc"></div>
+      <div class="big" id="t-lwc">–</div>
+      <div class="sub" id="s-lwc">median load, ms</div>
+    </section>
+  </div>
+
+  <table id="table" hidden>
+    <thead><tr><th>Round</th><th>Order</th><th>Lumen ms</th><th>LWC ms</th><th>Lumen heap Δ MB</th><th>LWC heap Δ MB</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <details>
+    <summary>How this is measured, and what it does not show</summary>
+    <ul>
+      <li>Each engine runs on a fresh page in its own frame, one at a time. One uncounted warm-up pass per engine comes first so that both have their code cached. The order alternates each round.</li>
+      <li>Keep this tab in front while it runs. Browsers slow down animation frames in background tabs, which makes every number meaningless.</li>
+      <li>The clock covers setting the data, moving to the newest 160 bars and two animation frames. Building the history happens before the clock starts.</li>
+      <li>The same generator and window as the <a href="https://github.com/levyflux/lumen/blob/main/benchmarks/README.md#three-library-history-benchmark">repository benchmark</a>, which also measures memory with forced garbage collection in a controlled browser.</li>
+      <li>"Heap Δ" uses <code>performance.memory</code>, which only Chromium exposes. It is coarse and includes garbage that has not been collected yet. Treat it as a rough signal only.</li>
+      <li>Lightweight Charts loads from jsDelivr, pinned to 5.3.0 with a subresource integrity hash.</li>
+      <li>This is a bulk-import test. Small histories, pan/zoom smoothness and bundle size are other questions: Lightweight Charts ships fewer bytes and pans 10k-bar charts slightly faster. See the <a href="https://github.com/levyflux/lumen#performance">full comparison</a>.</li>
+    </ul>
+  </details>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+let count=1000000;
+const rounds=3,results=[];
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{
+  for(const o of document.querySelectorAll('.seg button'))o.setAttribute('aria-pressed',o===b);
+  count=Number(b.dataset.count);
+};
+const fmt=v=>v==null?'–':v<100?v.toFixed(1):Math.round(v).toLocaleString('en-US');
+// performance.memory is not collected first, so a drop means GC ran mid-load.
+const fmtHeap=v=>v==null?'–':v<0?'GC':fmt(v);
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:null;};
+
+function runOne(engine){
+  return new Promise((resolve,reject)=>{
+    const stage=$('stage-'+engine);
+    const frame=document.createElement('iframe');
+    frame.title=engine+' chart';
+    const timer=setTimeout(()=>{cleanup();reject(Error(engine+' timed out'));},120000);
+    function onMessage(e){
+      if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.source!=='lumen-race')return;
+      cleanup();
+      e.data.ok?resolve(e.data):reject(Error(engine+': '+e.data.error));
+    }
+    function cleanup(){clearTimeout(timer);removeEventListener('message',onMessage);}
+    addEventListener('message',onMessage);
+    frame.src='frame.html?engine='+engine+'&count='+count;
+    stage.replaceChildren(frame);
+  });
+}
+
+$('run').onclick=async()=>{
+  $('run').disabled=true;$('copy').hidden=true;
+  results.length=0;
+  const body=$('table').querySelector('tbody');body.replaceChildren();$('table').hidden=false;
+  for(const e of ['lumen','lwc']){$('t-'+e).textContent='…';}
+  try{
+    // One uncounted pass per engine so both start with their code cached and compiled.
+    for(const engine of ['lumen','lwc']){
+      $('status').textContent=`Warming up ${engine==='lumen'?'Lumen':'Lightweight Charts'}…`;
+      await runOne(engine);
+      await new Promise(r=>setTimeout(r,400));
+    }
+    for(let r=0;r<rounds;r++){
+      const order=r%2?['lwc','lumen']:['lumen','lwc'];
+      const row={round:r+1,order};
+      for(const engine of order){
+        $('status').textContent=`Round ${r+1}/${rounds}: ${engine==='lumen'?'Lumen':'Lightweight Charts'} · ${count.toLocaleString('en-US')} bars`;
+        const res=await runOne(engine);
+        row[engine]=res;
+        $('v-'+engine).textContent=(engine==='lumen'?'Lumen ':'LWC ')+res.version;
+        // Give the browser a moment between engines.
+        await new Promise(r=>setTimeout(r,400));
+      }
+      results.push(row);
+      const tr=document.createElement('tr');
+      for(const v of [row.round,order.map(e=>e==='lumen'?'Lumen':'LWC').join(' → '),
+        fmt(row.lumen.load),fmt(row.lwc.load),fmtHeap(row.lumen.heapMB),fmtHeap(row.lwc.heapMB)]){
+        const td=document.createElement('td');td.textContent=v;tr.append(td);
+      }
+      body.append(tr);
+      for(const e of ['lumen','lwc'])$('t-'+e).textContent=fmt(median(results.map(x=>x[e].load)));
+    }
+    const l=median(results.map(x=>x.lumen.load)),w=median(results.map(x=>x.lwc.load));
+    $('status').textContent=l<w?`Lumen was ${(w/l).toFixed(1)}× faster on this load.`:`Lightweight Charts was ${(l/w).toFixed(1)}× faster on this load.`;
+    $('copy').hidden=false;
+  }catch(err){
+    $('status').textContent='Stopped: '+err.message;
+  }finally{$('run').disabled=false;}
+};
+
+$('copy').onclick=async()=>{
+  const lines=[`Lumen race · ${count.toLocaleString('en-US')} bars · ${navigator.userAgent}`,
+    `cores ${navigator.hardwareConcurrency??'?'} · memory ${navigator.deviceMemory??'?'} GB`,'',
+    '| Round | Lumen ms | LWC ms |','|---|---:|---:|',
+    ...results.map(r=>`| ${r.round} | ${fmt(r.lumen.load)} | ${fmt(r.lwc.load)} |`),
+    `| median | ${fmt(median(results.map(x=>x.lumen.load)))} | ${fmt(median(results.map(x=>x.lwc.load)))} |`];
+  await navigator.clipboard.writeText(lines.join('\n'));
+  $('status').textContent='Copied as Markdown.';
+};
+</script>
+</html>

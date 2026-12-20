@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen race · one engine</title>
+<style>html,body{margin:0;height:100%;background:#10161e}#root{width:100%;height:100%}</style>
+<div id="root"></div>
+<script type="module">
+// One engine, one fresh page, one timed load. The protocol mirrors
+// benchmarks/history/fixture.mjs: same generator, same 160-bar window and the
+// same clock (replace data + set range + two animation frames).
+const params=new URLSearchParams(location.search);
+const engine=params.get('engine'),count=Number(params.get('count'));
+const LWC_URL='https://cdn.jsdelivr.net/npm/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js';
+const LWC_SRI='sha384-qGyrXqhWsMe1Lr86L5fJi0yolgjPNWh66KdDZpqJs28GQzwhNfqrIi26VP6NJ0EP';
+const report=data=>parent.postMessage({source:'lumen-race',engine,count,...data},location.origin);
+
+const root=document.getElementById('root');
+const width=root.clientWidth,height=root.clientHeight;
+const minute=60000,last=Date.UTC(2026,10,30,23,59);
+const time=(n,i)=>last-(n-i-1)*minute;
+function generate(n){
+  let seed=982451653;
+  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
+  return Array.from({length:n},(_,i)=>{
+    const open=15000+Math.round(550*Math.sin(i*.11)+80*random());
+    const close=open+Math.floor(200*random())-100;
+    return {time:time(n,i),open:open/100,high:(Math.max(open,close)+29)/100,
+      low:(Math.min(open,close)-27)/100,close:close/100,volume:1+Math.floor(500*random())};
+  });
+}
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const heap=()=>performance.memory?.usedJSHeapSize??null;
+const loadScript=(src,integrity)=>new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  Object.assign(s,{src,integrity,crossOrigin:'anonymous',onload:resolve,
+    onerror:()=>reject(Error('Could not load '+src))});
+  document.head.append(s);
+});
+
+try{
+  let rows=generate(512),replace,range,read,version;
+  if(engine==='lumen'){
+    const {mountChart}=await import('../../dist/direct.mjs');
+    const chart=mountChart(root,{height,intervalMs:minute,initialPanes:[],label:'BASE'});
+    const plot=()=>chart.element.shadowRoot?.getElementById('plot')?.lumenView;
+    chart.setData(rows,'BASE');
+    await chart.ready;
+    let turn=0;
+    replace=()=>chart.setData(rows,'RUN'+(++turn));
+    range=(end,bars)=>chart.setVisibleRange({bars,end});
+    read=()=>{const view=plot();return view?[view.firstTime,view.lastTime]:null;};
+    version='site build';
+  }else if(engine==='lwc'){
+    await loadScript(LWC_URL,LWC_SRI);
+    const lib=window.LightweightCharts;
+    version=lib.version();
+    const chart=lib.createChart(root,{width,height,timeScale:{timeVisible:true},
+      layout:{background:{color:'#10161e'},textColor:'#a1a9b5'},
+      grid:{vertLines:{color:'#232a34'},horzLines:{color:'#232a34'}}});
+    const price=chart.addSeries(lib.CandlestickSeries);
+    const volume=chart.addSeries(lib.HistogramSeries,{priceScaleId:'',priceFormat:{type:'volume'}});
+    volume.priceScale().applyOptions({scaleMargins:{top:.85,bottom:.03}});
+    replace=()=>{
+      price.setData(rows.map(({time,open,high,low,close})=>({time:time/1000,open,high,low,close})));
+      volume.setData(rows.map(row=>({time:row.time/1000,value:row.volume,color:row.close>=row.open?'#089981':'#f23645'})));
+    };
+    replace();
+    const scale=chart.timeScale();
+    range=(end,bars)=>scale.setVisibleLogicalRange({from:end-bars,to:end-1});
+    read=()=>{const r=scale.getVisibleRange();return r&&[r.from*1000,r.to*1000];};
+  }else throw Error('Unknown engine '+engine);
+
+  async function draw(end,bars,load=false){
+    await frame();
+    const start=performance.now();
+    if(load)await replace();
+    await range(end,bars);
+    await frame();await frame();
+    const elapsed=performance.now()-start;
+    const actual=read(),expected=[time(rows.length,end-bars),time(rows.length,end-1)];
+    if(actual&&actual.some((v,i)=>v!==expected[i]))throw Error('Visible range mismatch '+JSON.stringify({actual,expected}));
+    return elapsed;
+  }
+  await draw(400,160);
+  // Build the history outside the clock, then time only the library's work.
+  rows=generate(count);
+  await frame();
+  const before=heap();
+  const load=await draw(rows.length-240,160,true);
+  const after=heap();
+  report({ok:true,version,load,heapMB:before!=null&&after!=null?(after-before)/1e6:null});
+}catch(error){
+  report({ok:false,error:String(error?.message??error)});
+}
+</script>
+</html>
