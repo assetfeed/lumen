@@ -1,5 +1,11 @@
 # Changelog
 
+## lumen-ohlcv-mcp 0.2.1
+
+Dependency update only. The server's tools and behavior are unchanged.
+
+- Update `@modelcontextprotocol/sdk` to 1.32.3.
+
 ## 0.10.1
 
 Docs and examples only. The runtime is byte-for-byte the same as 0.10.0.
