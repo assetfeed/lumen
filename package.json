@@ -145,14 +145,14 @@
   },
   "devDependencies": {
     "@d3fc/d3fc-shape": "6.0.1",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "d3-array": "3.2.5",
     "d3-path": "3.1.0",
     "d3-time": "3.1.1",
     "esbuild": "0.28.2",
     "playwright": "1.60.0",
     "react": "19.3.1",
-    "vue": "3.5.47",
+    "vue": "3.5.48",
     "zod": "4.6.7"
   },
   "types": "./types/lumen.d.ts"
