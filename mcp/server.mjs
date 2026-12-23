@@ -9,7 +9,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
 import {z} from 'zod';
 import {createRelay} from './relay.mjs';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 
 export async function startLumenMcp({allowOrigins, port = 4180, readOnly = true, transport = new StdioServerTransport()}) {
   const relay = createRelay({allowOrigins, readOnly});
