@@ -75,6 +75,7 @@ Run `npm start` and open `/examples/plugins/` or `/examples/embed/`. No new depe
 - [`csv-feed.mjs`](../examples/plugins/csv-feed.mjs): header-based OHLCV CSV, browser File `.text()`, or static bars. Requires time/open/high/low/close/volume, supports simple quoted fields and ISO or millisecond timestamps; multiline CSV fields are not supported. It serves only the interval declared by the caller and never aggregates or fills gaps. `sample.csv` is explicitly synthetic demo data, not market history.
 - [`session-highlight.mjs`](../examples/plugins/session-highlight.mjs): UTC session shading with exact protection bounds, a settings button, and an event-marker plugin. `hour:8,duration:2` are demonstration choices, not venue trading hours.
 - [`mention-spikes.mjs`](../examples/plugins/mention-spikes.mjs): event dots for days with unusually many mentions, on 1D candles only. Synthetic fixtures, no network. Rules and candle matching are in the [plugin notes](../examples/plugins/README.md#mention-spikes).
+- [`mention-spikes-live.mjs`](../examples/plugins/mention-spikes-live.mjs): opt-in live counts for the same plugin. The key is typed into the page, never stored, and the page requests nothing until Load is pressed. See [live mode](../examples/plugins/README.md#live-mode-opt-in).
 
 Existing gateway, checkpoint persistence, wallet receipt verification and reconnect logic are separate from these opt-in host adapters. Tests mock fetch/WebSocket; they never contact Binance or Ethereum.
 

@@ -1,0 +1,63 @@
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fetchMentions,liveRules} from '../examples/plugins/mention-spikes-live.mjs';
+import {findSpikes} from '../examples/plugins/mention-spikes.mjs';
+const now=Date.UTC(2026,0,10,15,30),key='synthetic-test-key';
+const reply=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body});
+const ok=series=>reply(200,{success:true,data:{asset:{class:'crypto',identifier:'bitcoin',name:'Bitcoin'},kind:'mentions',unit:'mentions per day',days:7,series},meta:null});
+function recorder(response){const calls=[];const fetch=async(url,init)=>{calls.push({url,init});return typeof response==='function'?response():response;};return {fetch,calls};}
+test('request uses the crypto mentions endpoint and sends the key only as a header',async()=>{
+ const {fetch,calls}=recorder(ok([{date:'2026-01-08',value:10}]));
+ await fetchMentions({key:' '+key+' ',coin:' btc ',days:30,fetch,now});
+ const url=new URL(calls[0].url);
+ assert.equal(url.origin+url.pathname,'https://api.assetfeed.com/api/v2/get_chart_data');
+ assert.deepEqual(Object.fromEntries(url.searchParams),{class:'crypto',identifier:'btc',kind:'mentions',days:'30'});
+ assert.deepEqual(calls[0].init.headers,{'X-Api-Token':key});
+ assert.ok(!calls[0].url.includes(key));
+});
+test('the open UTC day is dropped and the last day comes from the dates, not the row order',async()=>{
+ const {fetch}=recorder(ok([{date:'2026-01-10',value:5},{date:'2026-01-07',value:70},{date:'2026-01-05',value:50},{date:'2026-01-06',value:60}]));
+ const result=await fetchMentions({key,fetch,now});
+ assert.deepEqual(result.series.map(r=>r.date),['2026-01-05','2026-01-06','2026-01-07']);
+ assert.equal(result.lastDay,'2026-01-07');assert.equal(result.days,3);assert.equal(result.asset.name,'Bitcoin');
+ const none=await fetchMentions({key,fetch:recorder(ok([{date:'2026-01-10',value:5}])).fetch,now});
+ assert.deepEqual([none.series,none.lastDay],[[],null]);
+});
+test('null values are kept as unknown days',async()=>{
+ const {fetch}=recorder(ok([{date:'2026-01-08',value:null},{date:'2026-01-09',value:12}]));
+ assert.deepEqual((await fetchMentions({key,fetch,now})).series,[{date:'2026-01-08',value:null},{date:'2026-01-09',value:12}]);
+});
+test('errors give short plain messages that never include the key',async()=>{
+ const messages={};
+ for(const [status,body] of [[401,{success:false,error:{message:'bad '+key}}],[403,{success:false,error:{message:'This key includes up to 90 days of history; you asked for 365.'}}],[403,{success:false,error:{message:'No.'}}],[422,{success:false}],[429,{success:false}],[500,null]]){
+  const {fetch}=recorder(reply(status,body));
+  const error=await fetchMentions({key,fetch,now}).then(()=>null,e=>e);
+  assert.ok(error,'status '+status);assert.ok(!error.message.includes(key));(messages[status]??=[]).push(error.message);
+ }
+ assert.equal(messages[401][0],'The key was not accepted.');
+ assert.deepEqual(messages[403],['This key allows up to 90 days. Choose fewer days.','This key does not allow that many days. Choose fewer days.']);
+ assert.equal(messages[422][0],'Unknown coin.');assert.match(messages[429][0],/limit/);assert.match(messages[500][0],/HTTP 500/);
+ await assert.rejects(fetchMentions({key,fetch:async()=>{throw TypeError('network '+key);},now}),e=>e.message==='Could not reach the API.');
+ await assert.rejects(fetchMentions({key:'  ',fetch:async()=>assert.fail('no request without a key'),now}),/Enter a key/);
+ await assert.rejects(fetchMentions({key,fetch:recorder(reply(200,{success:true,data:{}})).fetch,now}),/HTTP 200/);
+});
+test('a default answer, 7 days ending the day before yesterday, can still mark a spike',async()=>{
+ const days=['2026-01-02','2026-01-03','2026-01-04','2026-01-05','2026-01-06','2026-01-07','2026-01-08'];
+ const {fetch,calls}=recorder(ok(days.map((date,i)=>({date,value:i===6?120:30}))));
+ const result=await fetchMentions({key,fetch,now});
+ assert.equal(new URL(calls[0].url).searchParams.get('days'),'7');
+ assert.equal(result.lastDay,'2026-01-08');
+ const spikes=findSpikes(result.series,liveRules({window:14,factor:3,days:result.days}));
+ assert.deepEqual(spikes.map(s=>[s.date,s.value,s.baseline]),[['2026-01-08',120,30]]);
+});
+test('a long history keeps the half window rule',()=>{
+ assert.equal(liveRules({window:14,factor:3,days:29}).minHistory,7);
+ assert.equal(liveRules({window:14,factor:3,days:6}).minHistory,3);
+});
+
+test('the Days list offers every longer window of the API',()=>{
+ const html=readFileSync(new URL('../examples/plugins/mention-spikes-live.html',import.meta.url),'utf8');
+ const list=/<select id="days">(.*?)<\/select>/.exec(html)[1];
+ assert.deepEqual([...list.matchAll(/<option>(\d+)<\/option>/g)].map(m=>Number(m[1])),[7,14,30,90,180,365]);
+});
