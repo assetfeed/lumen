@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen · Mention spikes (live)</title><link rel="stylesheet" href="../embed/style.css"><style>body{color:#cfd6df}p,.status,label{color:#9aa5b1}a{color:#7cc4ff}#live-chart{height:650px}input,select{font:inherit;font-size:12px;color:#cfd6df;background:#161b22;border:1px solid #30363d;border-radius:4px;padding:5px 8px}input[type=number]{width:5em}#key{width:16em}</style></head>
 <body><header><h1>Lumen · Mention spikes (live)</h1><p>Opt-in · <a href="mention-spikes.html">Offline fixture</a> · <a href="README.md">Plugin notes</a></p></header>
-<p>Nothing is requested until Load is pressed. The key is typed here, kept in this page only, and sent only to api.assetfeed.com. Daily candles come from the public Hyperliquid API. A key allows a limited number of days (the default here is 30), and a spike needs earlier days to compare with. <a href="https://assetfeed.com/market-data/api">About the API</a>.</p>
+<p>Nothing is requested until Load is pressed. The key is typed here, kept in this page only, and sent only to api.assetfeed.com. Daily candles come from the public Hyperliquid API. A key allows a limited number of days (the default here is 30; if the key refuses that, 7 days are loaded), and a spike needs earlier days to compare with. <a href="https://assetfeed.com/market-data/api">About the API</a>.</p>
 <form class="controls" id="form" autocomplete="off">
 <label>Key <input id="key" type="password" autocomplete="off" spellcheck="false" required></label>
 <label>Coin <input id="coin" value="BTC" size="6" required></label>
@@ -15,12 +15,13 @@
 import Lumen from '../../lib/lumen.mjs';
 import {createHyperliquidFeed} from './hyperliquid.mjs';
 import {mentionSpikes,findSpikes,DAY} from './mention-spikes.mjs';
-import {fetchMentions,liveRules,compareHint} from './mention-spikes-live.mjs';
+import {loadMentions,liveRules,statusLine} from './mention-spikes-live.mjs';
 const $=id=>document.getElementById(id),status=$('demo-status'),notes=$('notes');
 let chart=null,busy=false;
 async function load(){
- const days=Number($('days').value),span=Math.max(4,Number($('window').value)||14),factor=Number($('factor').value)||3,coin=$('coin').value.trim().toUpperCase();
- const mentions=await fetchMentions({key:$('key').value,coin,days});
+ const chosen=Number($('days').value),span=Math.max(4,Number($('window').value)||14),factor=Number($('factor').value)||3,coin=$('coin').value.trim().toUpperCase();
+ const mentions=await loadMentions({key:$('key').value,coin,days:chosen}),days=mentions.asked;
+ $('days').value=String(days);
  const feed=createHyperliquidFeed({coin}),to=Date.now(),from=to-(days+7)*DAY,history={from,to,limit:Math.max(800,days*24+48)};
  const candles=await feed.history({interval:'1d',from,to,limit:days+8});
  if(chart){chart.plugins.remove('mention-spikes');await chart.setDatafeed(feed,history);}
@@ -30,8 +31,7 @@ async function load(){
  chart.plugins.use(mentionSpikes({series:mentions.series,candles,...rules}));
  const spikes=findSpikes(mentions.series,rules);
  notes.replaceChildren(...spikes.map(s=>Object.assign(document.createElement('li'),{textContent:s.date+': '+s.value+' mentions, '+s.ratio.toFixed(1)+'x the '+span+'-day median of '+s.baseline+'.'})));
- const first=mentions.series[0]?.date;
- status.textContent=mentions.asset.name+': '+mentions.days+' complete days'+(first?' ('+first+' to '+mentions.lastDay+' UTC)':'')+', '+spikes.length+' spike '+(spikes.length===1?'day':'days')+'.'+(compareHint(mentions.series,rules)&&' '+compareHint(mentions.series,rules));
+ status.textContent=statusLine(mentions,spikes.length,rules);
  document.body.dataset.ready='true';
 }
 $('form').onsubmit=async event=>{

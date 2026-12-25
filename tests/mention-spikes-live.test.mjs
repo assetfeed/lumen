@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fetchMentions,liveRules,compareHint} from '../examples/plugins/mention-spikes-live.mjs';
+import {fetchMentions,loadMentions,statusLine,liveRules,compareHint} from '../examples/plugins/mention-spikes-live.mjs';
 import {findSpikes} from '../examples/plugins/mention-spikes.mjs';
 const now=Date.UTC(2026,0,10,15,30),key='synthetic-test-key';
 const reply=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body});
@@ -81,4 +81,33 @@ test('a key with nothing left, too many requests and a refused key each get thei
   assert.equal(await message(429,error(code)),'Too many requests. Wait a while and try again.',code);
  assert.equal(await message(401,error('invalid_api_key')),'The key was not accepted. Check it and press Load again.');
  assert.equal(await message(403,{error:'account_blocked'}),'The API refused this key. Check your account.');
+});
+
+const refused=()=>reply(403,{success:false,error:{code:'tier_restricted',message:'This key includes up to 7 days of history; you asked for 30.'}});
+const week=()=>ok(['2026-01-02','2026-01-03','2026-01-04','2026-01-05','2026-01-06','2026-01-07','2026-01-08'].map((date,i)=>({date,value:i===6?120:30})));
+const sequence=(...replies)=>{const calls=[];const fetch=async url=>{calls.push(new URL(url).searchParams.get('days'));return replies[calls.length-1]();};return {fetch,calls};};
+test('a key that refuses 30 days is asked for 7, and the page says so and what helps',async()=>{
+ const {fetch,calls}=sequence(refused,week);
+ const result=await loadMentions({key,days:30,fetch,now});
+ assert.deepEqual(calls,['30','7']);
+ assert.deepEqual([result.asked,result.steppedFrom],[7,30]);
+ const rules=liveRules({window:14,factor:3});
+ assert.equal(statusLine(result,findSpikes(result.series,rules).length,rules),'This key does not allow 30 days, so 7 days were loaded. Bitcoin: 7 complete days (2026-01-02 to 2026-01-08 UTC), 0 spike days. Too few days to compare. Set Window to 12 or less.');
+ const smaller=liveRules({window:12,factor:3});
+ assert.match(statusLine(result,findSpikes(result.series,smaller).length,smaller),/1 spike day\.$/);
+ assert.equal(compareHint(result.series.slice(0,2),rules,{more:false}),'Too few days to compare. Try another coin.');
+});
+test('there is no second request when the days are allowed, are already 7, or the refusal is about something else',async()=>{
+ const allowed=sequence(week);
+ const result=await loadMentions({key,days:30,fetch:allowed.fetch,now});
+ assert.deepEqual([allowed.calls,result.asked,result.steppedFrom],[['30'],30,null]);
+ const rules=liveRules({window:14,factor:3});
+ assert.ok(statusLine(result,0,rules).startsWith('Bitcoin: 7 complete days'));
+ for(const [days,response] of [[7,refused],[30,()=>reply(401,{success:false})],[30,()=>reply(429,{success:false,error:{code:'credits_exhausted'}})],[30,()=>reply(403,{error:'account_blocked'})]]){
+  const once=sequence(response);
+  await assert.rejects(loadMentions({key,days,fetch:once.fetch,now}));
+  assert.equal(once.calls.length,1);
+ }
+ const twice=sequence(refused,()=>reply(429,{success:false,error:{code:'credits_exhausted'}}));
+ await assert.rejects(loadMentions({key,days:30,fetch:twice.fetch,now}),/no requests left/);
 });
