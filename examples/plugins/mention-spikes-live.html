@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen · Mention spikes (live)</title><link rel="stylesheet" href="../embed/style.css"><style>body{color:#cfd6df}p,.status,label{color:#9aa5b1}a{color:#7cc4ff}#live-chart{height:650px}input,select{font:12px inherit;color:#cfd6df;background:#161b22;border:1px solid #30363d;border-radius:4px;padding:5px 8px}input[type=number]{width:5em}#key{width:16em}</style></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen · Mention spikes (live)</title><link rel="stylesheet" href="../embed/style.css"><style>body{color:#cfd6df}p,.status,label{color:#9aa5b1}a{color:#7cc4ff}#live-chart{height:650px}input,select{font:inherit;font-size:12px;color:#cfd6df;background:#161b22;border:1px solid #30363d;border-radius:4px;padding:5px 8px}input[type=number]{width:5em}#key{width:16em}</style></head>
 <body><header><h1>Lumen · Mention spikes (live)</h1><p>Opt-in · <a href="mention-spikes.html">Offline fixture</a> · <a href="README.md">Plugin notes</a></p></header>
-<p>Nothing is requested until Load is pressed. The key is typed here, kept in this page only, and sent only to api.assetfeed.com. Daily candles come from the public Hyperliquid API. A key allows a limited number of days (the default here is 7), and a spike needs earlier days to compare with. <a href="https://assetfeed.com/market-data/api?utm_source=github&amp;utm_medium=pr&amp;utm_campaign=integrations&amp;utm_content=lumen">About the API</a>.</p>
+<p>Nothing is requested until Load is pressed. The key is typed here, kept in this page only, and sent only to api.assetfeed.com. Daily candles come from the public Hyperliquid API. A key allows a limited number of days (the default here is 30), and a spike needs earlier days to compare with. <a href="https://assetfeed.com/market-data/api">About the API</a>.</p>
 <form class="controls" id="form" autocomplete="off">
 <label>Key <input id="key" type="password" autocomplete="off" spellcheck="false" required></label>
 <label>Coin <input id="coin" value="BTC" size="6" required></label>
-<label>Days <select id="days"><option>7</option><option>14</option><option>30</option><option>90</option><option>180</option><option>365</option></select></label>
+<label>Days <select id="days"><option>7</option><option>14</option><option selected>30</option><option>90</option><option>180</option><option>365</option></select></label>
 <label>Window <input id="window" type="number" min="4" max="60" value="14"></label>
 <label>Factor <input id="factor" type="number" min="1.1" max="20" step="0.1" value="3"></label>
 <button type="submit" id="load">Load</button><button id="d1" type="button" aria-pressed="true">1D</button><button id="h1" type="button" aria-pressed="false">1h</button>
@@ -26,7 +26,7 @@ async function load(){
  if(chart){chart.plugins.remove('mention-spikes');await chart.setDatafeed(feed,history);}
  else{chart=new Lumen.Chart($('live-chart'),{height:'100%',initialPanes:[],drawingScope:'mention-spikes-live',datafeed:feed,interval:'1d',history});window.chart=chart;}
  await chart.ready;
- const rules=liveRules({window:span,factor,days:mentions.days});
+ const rules=liveRules({window:span,factor});
  chart.plugins.use(mentionSpikes({series:mentions.series,candles,...rules}));
  const spikes=findSpikes(mentions.series,rules);
  notes.replaceChildren(...spikes.map(s=>Object.assign(document.createElement('li'),{textContent:s.date+': '+s.value+' mentions, '+s.ratio.toFixed(1)+'x the '+span+'-day median of '+s.baseline+'.'})));

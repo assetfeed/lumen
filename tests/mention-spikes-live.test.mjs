@@ -42,22 +42,27 @@ test('errors give short plain messages that never include the key',async()=>{
  await assert.rejects(fetchMentions({key:'  ',fetch:async()=>assert.fail('no request without a key'),now}),/Enter a key/);
  await assert.rejects(fetchMentions({key,fetch:recorder(reply(200,{success:true,data:{}})).fetch,now}),/HTTP 200/);
 });
-test('a default answer, 7 days ending the day before yesterday, can still mark a spike',async()=>{
+test('7 days ending the day before yesterday are too few for the default window, so nothing is marked',async()=>{
  const days=['2026-01-02','2026-01-03','2026-01-04','2026-01-05','2026-01-06','2026-01-07','2026-01-08'];
  const {fetch,calls}=recorder(ok(days.map((date,i)=>({date,value:i===6?120:30}))));
- const result=await fetchMentions({key,fetch,now});
+ const result=await fetchMentions({key,days:7,fetch,now});
  assert.equal(new URL(calls[0].url).searchParams.get('days'),'7');
  assert.equal(result.lastDay,'2026-01-08');
- const spikes=findSpikes(result.series,liveRules({window:14,factor:3,days:result.days}));
- assert.deepEqual(spikes.map(s=>[s.date,s.value,s.baseline]),[['2026-01-08',120,30]]);
+ const spikes=findSpikes(result.series,liveRules({window:14,factor:3}));
+ assert.deepEqual(spikes,[]);
+ assert.ok(result.days<=liveRules({window:14,factor:3}).minHistory,'the page then says: too few days to compare');
 });
-test('a long history keeps the half window rule',()=>{
- assert.equal(liveRules({window:14,factor:3,days:29}).minHistory,7);
- assert.equal(liveRules({window:14,factor:3,days:6}).minHistory,3);
+test('the rule is that of the fixture demo, however many days were loaded',async()=>{
+ assert.equal(liveRules({window:14,factor:3}).minHistory,7);
+ const series=Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2025,11,10+i)).toISOString().slice(0,10),value:i===4?120:30}));
+ for(const loaded of [7,14,30])assert.deepEqual(findSpikes(series.slice(0,loaded),liveRules({window:14,factor:3})),[],loaded+' days');
+ const {fetch,calls}=recorder(ok(series.map((r,i)=>({date:r.date,value:i===20?120:30}))));
+ const result=await fetchMentions({key,fetch,now});
+ assert.equal(new URL(calls[0].url).searchParams.get('days'),'30');
+ assert.deepEqual(findSpikes(result.series,liveRules({window:14,factor:3})).map(s=>s.date),['2025-12-30']);
 });
 
-test('the Days list offers every longer window of the API',()=>{
+test('Days offers 30 and selects it by default',()=>{
  const html=readFileSync(new URL('../examples/plugins/mention-spikes-live.html',import.meta.url),'utf8');
- const list=/<select id="days">(.*?)<\/select>/.exec(html)[1];
- assert.deepEqual([...list.matchAll(/<option>(\d+)<\/option>/g)].map(m=>Number(m[1])),[7,14,30,90,180,365]);
+ assert.match(html,/<option selected>30<\/option>/);
 });

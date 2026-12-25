@@ -19,7 +19,7 @@ Each module has fewer than 80 lines and no npm dependency. See [plugins/datafeed
 - **Spike:** a day whose count is at least 3 times the median of the previous 14 days and at least 20. At least 7 of those 14 days must have data. `window`, `minHistory`, `factor` and `minCount` change these rules. A busy day below the factor gets no dot.
 - **Candle match:** the date is read as UTC midnight and matched to the 1D candle that starts on the same UTC day. The dot sits at that candle's high, with the count as its label. A spike with no candle is skipped.
 - **Intervals:** dots show on 1D only. On any other interval they are removed, and they return when 1D is selected again.
-- **Data:** the fixtures `mention-spikes-sample.json` (counts), `mention-spikes-1d.csv` and `mention-spikes-1h.csv` (candles) are invented numbers, not market data. Real daily mention counts can be taken from the AssetFeed API: https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=lumen
+- **Data:** the fixtures `mention-spikes-sample.json` (counts), `mention-spikes-1d.csv` and `mention-spikes-1h.csv` (candles) are invented numbers, not market data. Real daily mention counts can be taken from the AssetFeed API: https://assetfeed.com/market-data/api
 
 ### Live mode (opt-in)
 
@@ -28,5 +28,5 @@ Each module has fewer than 80 lines and no npm dependency. See [plugins/datafeed
 - **Key:** typed into the page's password field. It is kept in memory only (not in storage or the URL) and sent as the `X-Api-Token` header to `api.assetfeed.com`, which allows browser requests from other origins.
 - **Candles:** 1D candles come from the public Hyperliquid API through `hyperliquid.mjs`. Dots show on 1D and are removed on 1h, as in the fixture demo.
 - **Days:** counts are UTC days. The current UTC day is still open, so it is dropped. The last day shown is the latest date the API returned, which can be earlier than yesterday because data arrives with a delay.
-- **History:** how many days a key can request depends on the key; the page asks for 7 days by default. If the key allows fewer days than chosen, the page says so. A spike needs at least half of the window (7 days by default) of earlier counts. When no more days than the window came back, 3 earlier counts are enough, so 7 days of data can still show a dot.
+- **History:** how many days a key can request depends on the key; the page asks for 30 days by default. If the key allows fewer days than chosen, the page says so. As in the fixture demo, a spike needs earlier counts for at least half of the window (7 days by default), whatever Days is set to. With 7 days loaded and the default window the page says there are too few days to compare.
 - **Rules:** `Window` and `Factor` set the median window and the multiplier. The defaults (14 and 3) match the fixture demo.

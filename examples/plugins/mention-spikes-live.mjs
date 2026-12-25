@@ -7,11 +7,10 @@ const text=(status,body)=>{
  if(status===429)return 'Request limit reached. Try again later.';
  return 'Request failed (HTTP '+status+').';
 };
-// A short history (7 days by default, fewer once the open day is dropped) cannot fill half of the window,
-// so a day then needs 3 earlier counts. With more days than the window it needs half of the window.
-export const liveRules=({window,factor,days})=>({window,factor,minHistory:days<=window?Math.min(3,window):Math.ceil(window/2)});
+// The same rule as the fixture demo, whatever Days is: a day needs earlier counts for half of the window.
+export const liveRules=({window,factor})=>({window,factor,minHistory:Math.ceil(window/2)});
 // Returns complete UTC days only: the current UTC day is still open and is dropped. The last day is read from the dates, not from the row position.
-export async function fetchMentions({key,coin='BTC',days=7,fetch:request=globalThis.fetch,now=Date.now(),base='https://api.assetfeed.com'}){
+export async function fetchMentions({key,coin='BTC',days=30,fetch:request=globalThis.fetch,now=Date.now(),base='https://api.assetfeed.com'}){
  if(typeof key!=='string'||!key.trim())throw TypeError('Enter a key.');
  const query=new URLSearchParams({class:'crypto',identifier:String(coin).trim(),kind:'mentions',days:String(days)});
  let response;
