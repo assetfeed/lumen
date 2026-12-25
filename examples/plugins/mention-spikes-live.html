@@ -15,7 +15,7 @@
 import Lumen from '../../lib/lumen.mjs';
 import {createHyperliquidFeed} from './hyperliquid.mjs';
 import {mentionSpikes,findSpikes,DAY} from './mention-spikes.mjs';
-import {fetchMentions,liveRules} from './mention-spikes-live.mjs';
+import {fetchMentions,liveRules,compareHint} from './mention-spikes-live.mjs';
 const $=id=>document.getElementById(id),status=$('demo-status'),notes=$('notes');
 let chart=null,busy=false;
 async function load(){
@@ -31,7 +31,7 @@ async function load(){
  const spikes=findSpikes(mentions.series,rules);
  notes.replaceChildren(...spikes.map(s=>Object.assign(document.createElement('li'),{textContent:s.date+': '+s.value+' mentions, '+s.ratio.toFixed(1)+'x the '+span+'-day median of '+s.baseline+'.'})));
  const first=mentions.series[0]?.date;
- status.textContent=mentions.asset.name+': '+mentions.days+' complete days'+(first?' ('+first+' to '+mentions.lastDay+' UTC)':'')+', '+spikes.length+' spike '+(spikes.length===1?'day':'days')+(mentions.days<=rules.minHistory?'. Too few days to compare; choose more days if the key allows it.':'.');
+ status.textContent=mentions.asset.name+': '+mentions.days+' complete days'+(first?' ('+first+' to '+mentions.lastDay+' UTC)':'')+', '+spikes.length+' spike '+(spikes.length===1?'day':'days')+'.'+(compareHint(mentions.series,rules)&&' '+compareHint(mentions.series,rules));
  document.body.dataset.ready='true';
 }
 $('form').onsubmit=async event=>{

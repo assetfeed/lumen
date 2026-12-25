@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fetchMentions,liveRules} from '../examples/plugins/mention-spikes-live.mjs';
+import {fetchMentions,liveRules,compareHint} from '../examples/plugins/mention-spikes-live.mjs';
 import {findSpikes} from '../examples/plugins/mention-spikes.mjs';
 const now=Date.UTC(2026,0,10,15,30),key='synthetic-test-key';
 const reply=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body});
@@ -30,14 +30,14 @@ test('null values are kept as unknown days',async()=>{
 });
 test('errors give short plain messages that never include the key',async()=>{
  const messages={};
- for(const [status,body] of [[401,{success:false,error:{message:'bad '+key}}],[403,{success:false,error:{message:'This key includes up to 90 days of history; you asked for 365.'}}],[403,{success:false,error:{message:'No.'}}],[422,{success:false}],[429,{success:false}],[500,null]]){
+ for(const [status,body] of [[401,{success:false,error:{message:'bad '+key}}],[403,{success:false,error:{code:'tier_restricted',message:'This key includes up to 90 days of history; you asked for 365.'}}],[403,{success:false,error:{code:'tier_restricted',message:'No.'}}],[422,{success:false}],[429,{success:false}],[500,null]]){
   const {fetch}=recorder(reply(status,body));
   const error=await fetchMentions({key,fetch,now}).then(()=>null,e=>e);
   assert.ok(error,'status '+status);assert.ok(!error.message.includes(key));(messages[status]??=[]).push(error.message);
  }
- assert.equal(messages[401][0],'The key was not accepted.');
+ assert.equal(messages[401][0],'The key was not accepted. Check it and press Load again.');
  assert.deepEqual(messages[403],['This key allows up to 90 days. Choose fewer days.','This key does not allow that many days. Choose fewer days.']);
- assert.equal(messages[422][0],'Unknown coin.');assert.match(messages[429][0],/limit/);assert.match(messages[500][0],/HTTP 500/);
+ assert.equal(messages[422][0],'Unknown coin.');assert.match(messages[429][0],/Too many requests/);assert.match(messages[500][0],/HTTP 500/);
  await assert.rejects(fetchMentions({key,fetch:async()=>{throw TypeError('network '+key);},now}),e=>e.message==='Could not reach the API.');
  await assert.rejects(fetchMentions({key:'  ',fetch:async()=>assert.fail('no request without a key'),now}),/Enter a key/);
  await assert.rejects(fetchMentions({key,fetch:recorder(reply(200,{success:true,data:{}})).fetch,now}),/HTTP 200/);
@@ -50,7 +50,12 @@ test('7 days ending the day before yesterday are too few for the default window,
  assert.equal(result.lastDay,'2026-01-08');
  const spikes=findSpikes(result.series,liveRules({window:14,factor:3}));
  assert.deepEqual(spikes,[]);
- assert.ok(result.days<=liveRules({window:14,factor:3}).minHistory,'the page then says: too few days to compare');
+ assert.equal(compareHint(result.series,liveRules({window:14,factor:3})),'Too few days to compare. Set Window to 12 or less, or choose more days.');
+ // With the window the hint names, the same 7 days give a result under the same rule.
+ const smaller=liveRules({window:12,factor:3});
+ assert.equal(compareHint(result.series,smaller),'');
+ assert.deepEqual(findSpikes(result.series,smaller).map(s=>[s.date,s.value,s.baseline]),[['2026-01-08',120,30]]);
+ assert.equal(compareHint(result.series.slice(0,2),smaller),'Too few days to compare. Choose more days.');
 });
 test('the rule is that of the fixture demo, however many days were loaded',async()=>{
  assert.equal(liveRules({window:14,factor:3}).minHistory,7);
@@ -65,4 +70,15 @@ test('the rule is that of the fixture demo, however many days were loaded',async
 test('Days offers 30 and selects it by default',()=>{
  const html=readFileSync(new URL('../examples/plugins/mention-spikes-live.html',import.meta.url),'utf8');
  assert.match(html,/<option selected>30<\/option>/);
+});
+
+test('a key with nothing left, too many requests and a refused key each get their own message',async()=>{
+ const message=async(status,body)=>fetchMentions({key,fetch:recorder(reply(status,body)).fetch,now}).then(()=>null,e=>e.message);
+ const error=code=>({success:false,error:{code,message:'server text'}});
+ for(const code of ['credits_exhausted','insufficient_credits','member_limit_reached'])
+  assert.equal(await message(429,error(code)),'This key has no requests left for now. Try again later or check your account.',code);
+ for(const code of ['rate_limited','too_many_invalid_keys'])
+  assert.equal(await message(429,error(code)),'Too many requests. Wait a while and try again.',code);
+ assert.equal(await message(401,error('invalid_api_key')),'The key was not accepted. Check it and press Load again.');
+ assert.equal(await message(403,{error:'account_blocked'}),'The API refused this key. Check your account.');
 });
